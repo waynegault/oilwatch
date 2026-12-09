@@ -31,7 +31,6 @@ from __future__ import annotations
 import json
 import platform
 import time
-import winreg
 from pathlib import Path
 from typing import Any
 
@@ -85,6 +84,11 @@ def detect_chrome_major_version() -> int | None:
     """Return the installed Chrome major version from the Windows registry."""
     if platform.system() != "Windows":
         return None
+    # Windows-only stdlib, imported where it is used: this module is loaded on the
+    # Linux boxes too, and a top-level import made the whole package unimportable
+    # there.
+    import winreg
+
     for hive, subkey in [
         (winreg.HKEY_CURRENT_USER, r"Software\Google\Chrome\BLBeacon"),
         (winreg.HKEY_LOCAL_MACHINE, r"Software\Google\Chrome\BLBeacon"),

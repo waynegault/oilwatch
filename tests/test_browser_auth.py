@@ -3,7 +3,9 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from typing import cast
@@ -213,23 +215,40 @@ class BrowserAuthTests(unittest.TestCase):
         self.assertEqual(auth.cookies_path().name, "cookies.json")
 
 
+class FakeWinreg(types.ModuleType):
+    """The Windows-only module the registry walk imports, supplied on any box.
+
+    The walk is ordinary Python once the module exists, so the registry cases
+    run here rather than skipping: a case that skips never checks anything.
+    """
+
+    HKEY_CURRENT_USER = "HKEY_CURRENT_USER"
+    HKEY_LOCAL_MACHINE = "HKEY_LOCAL_MACHINE"
+
+    def __init__(self, *, open_key=None, query_value=None) -> None:
+        super().__init__("winreg")
+        self.OpenKey = open_key if open_key is not None else MagicMock()
+        self.QueryValueEx = query_value if query_value is not None else MagicMock()
+
+
 class ChromeVersionTests(unittest.TestCase):
     def test_non_windows_returns_none(self) -> None:
         with patch("oilwatch.browser_auth.platform.system", return_value="Linux"):
             self.assertIsNone(detect_chrome_major_version())
 
     def test_reads_the_major_version_from_the_registry(self) -> None:
+        fake = FakeWinreg(query_value=lambda *_: ("131.0.6778.86", 1))
         with (
             patch("oilwatch.browser_auth.platform.system", return_value="Windows"),
-            patch("oilwatch.browser_auth.winreg.OpenKey", return_value=MagicMock()),
-            patch("oilwatch.browser_auth.winreg.QueryValueEx", return_value=("131.0.6778.86", 1)),
+            patch.dict(sys.modules, {"winreg": fake}),
         ):
             self.assertEqual(detect_chrome_major_version(), 131)
 
     def test_no_chrome_installed_returns_none(self) -> None:
+        fake = FakeWinreg(open_key=MagicMock(side_effect=FileNotFoundError))
         with (
             patch("oilwatch.browser_auth.platform.system", return_value="Windows"),
-            patch("oilwatch.browser_auth.winreg.OpenKey", side_effect=FileNotFoundError),
+            patch.dict(sys.modules, {"winreg": fake}),
         ):
             self.assertIsNone(detect_chrome_major_version())
 
