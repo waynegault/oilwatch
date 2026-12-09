@@ -12,8 +12,5 @@
     "."
   ],
   "python.testing.cwd": "${workspaceFolder}",
-  "python.testing.autoTestDiscoverOnSaveEnabled": true,
-  "python.analysis.extraPaths": [
-    "."
-  ]
+  "python.testing.autoTestDiscoverOnSaveEnabled": true
 }
