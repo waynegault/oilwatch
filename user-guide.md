@@ -214,11 +214,14 @@ rather than trusting any figure written in a document.
 ### The credential store
 
 `config/supplier_credentials.json` holds supplier account passwords, because the
-browser connectors must supply the real one to sign in. It is gitignored and
-**encrypted at rest with Windows DPAPI** (`oilwatch/secretstore.py`), so it is
-readable only by this Windows account on this machine; a copy taken elsewhere is
-useless. Legacy plain-JSON files are still read and are re-encrypted on the next
-save.
+browser connectors must supply the real one to sign in. It is gitignored. On
+Windows it is **encrypted at rest with DPAPI** (`oilwatch/secretstore.py`), so it
+is readable only by this Windows account on this machine; a copy taken elsewhere
+is useless. In WSL there is no DPAPI, so it is plain JSON written by `mkstemp` and
+renamed — mode `0600`, so readable by this account only, but not encrypted — and
+the save logs a warning naming the file rather than degrading silently. Legacy
+plain-JSON files are still read and are re-encrypted on the next save where DPAPI
+exists.
 
 Generated passwords look like `ScottishFuels!aB3xK9mQ` — `[SupplierName]!` plus
 eight random characters.
@@ -227,8 +230,8 @@ eight random characters.
 
 Only when you are registering or signing in by hand:
 
-```powershell
-.venv\Scripts\python -c "from oilwatch.credentials import get_supplier_credentials as g; print(g('scottish_fuels')['password'])"
+```bash
+.venv/bin/python -c "from oilwatch.credentials import get_supplier_credentials as g; print(g('scottish_fuels')['password'])"
 ```
 
 **A password is never written into a connector's note, tool output or the log.**
@@ -524,8 +527,9 @@ saying so is the one way to get this wrong.
 
 ## 12. Security notes
 
-- Credentials are encrypted at rest with DPAPI, readable only by this Windows
-  account on this machine; the file is gitignored.
+- Credentials are encrypted at rest with DPAPI on Windows, readable only by this
+  account on this machine; in WSL they are plain JSON at mode `0600` and the save
+  warns. The file is gitignored either way.
 - A registration note never contains the password: notes are returned to the
   caller, written into the `quotes` table and logged, so a password in one would
   be broadcast three ways.
@@ -538,13 +542,15 @@ saying so is the one way to get this wrong.
 
 ## 13. Traps
 
-- **Never pass a `/mnt/c/...` path as an *argument*** to the Windows Python from
-  WSL: interop translates the executable path but not argument paths. `-m` needs
-  none.
-- **A space in the repo path breaks any client that builds the stdio command by
-  splitting it on spaces.** This repo lives under `Oil Price Webscraper`, so such
-  a client sees `.../Projects/Oil` and fails with `spawn .../Projects/Oil ENOENT`.
-  Point it at a space-free wrapper, not the raw path.
+- **`config/settings.json` is gitignored, so a fresh checkout has none.** Every
+  command — `init` included — raises `FileNotFoundError` naming the file until you
+  copy `config/settings.example.json` and put the home and postcode in.
+- **A space in a repo path breaks any client that builds the stdio command by
+  splitting it on spaces.** The Windows checkout lives under `Oil Price Webscraper`,
+  so a client pointed there sees `.../Projects/Oil` and fails with
+  `spawn .../Projects/Oil ENOENT`; the WSL checkout
+  (`/home/wayne/github-wsl/oilwatch`) has no space. Point such a client at a
+  space-free wrapper, not the raw path.
 - **Do not rely on the process working directory.** Config, the credential store
   and the database all resolve from the checkout (`config.CHECKOUT_ROOT`), found
   from the package's own location — a spawned process does not inherit the repo
@@ -561,9 +567,9 @@ out or the code read to use OilWatch correctly.
 ---
 
 You have **OilWatch** — a heating-oil price tracker for Wayne's delivery address
-(Hatton of Fintray, Aberdeenshire). It is a Python project at
-`/mnt/c/Users/wayne/GitHub/Python/Projects/Oil Price Webscraper`, reachable from
-WSL through the Windows venv python at `.venv/Scripts/python.exe`.
+(Hatton of Fintray, Aberdeenshire). It is a Python project checked out in WSL at
+`/home/wayne/github-wsl/oilwatch`, and it runs from its own venv there:
+`.venv/bin/python`.
 
 There are two doors onto the same engine. Use them like this.
 
@@ -675,8 +681,8 @@ Recording a purchase is a **deliberate act by Wayne**; it is never something you
 infer from a price:
 
 ```bash
-cd "/mnt/c/Users/wayne/GitHub/Python/Projects/Oil Price Webscraper"
-PYTHONUNBUFFERED=1 .venv/Scripts/python.exe -m oilwatch.cli record-purchase \
+cd /home/wayne/github-wsl/oilwatch
+PYTHONUNBUFFERED=1 .venv/bin/python -m oilwatch.cli record-purchase \
   "Scottish Fuels" --price-per-liter 1.0894
 ```
 
@@ -688,8 +694,8 @@ Anything you want to **watch while it runs** is better from the CLI, where you
 see progress and a real exit code:
 
 ```bash
-cd "/mnt/c/Users/wayne/GitHub/Python/Projects/Oil Price Webscraper"
-PYTHONUNBUFFERED=1 .venv/Scripts/python.exe -m oilwatch.cli quote-all --browser
+cd /home/wayne/github-wsl/oilwatch
+PYTHONUNBUFFERED=1 .venv/bin/python -m oilwatch.cli quote-all --browser
 # OILWATCH_LOG_LEVEL=DEBUG for per-supplier progress
 ```
 
@@ -697,33 +703,21 @@ PYTHONUNBUFFERED=1 .venv/Scripts/python.exe -m oilwatch.cli quote-all --browser
 
 ## Traps
 
-- **Never pass a `/mnt/c/...` path as an *argument*** to the Windows python: WSL
-  interop translates the executable path but not argument paths. `-m` needs none.
-- **Nor hand it a path the WSL shell *wrote*.** A redirect runs on the WSL side, so
-  a temp file lands in *WSL's* filesystem while the Windows interpreter resolves
-  the same `/tmp/...` string as `C:\tmp\...`. The command succeeds, and the read
-  fails. Verified 2026-09-24:
-
-  ```bash
-  cd "/mnt/c/Users/wayne/GitHub/Python/Projects/Oil Price Webscraper"
-  ./.venv/Scripts/python.exe -m oilwatch.cli status > /tmp/ow-status.json 2>&1
-  ./.venv/Scripts/python.exe -c "import json; json.load(open('/tmp/ow-status.json'))"
-  # FileNotFoundError: [Errno 2] No such file or directory: '/tmp/ow-status.json'
-  # …while the file is sitting at \\wsl.localhost\Ubuntu-24.04\tmp\ow-status.json,
-  # holding the status JSON the run produced.
-  ```
-
-  Keep the file inside the repo, which is the one place both namespaces agree on,
-  and read it by a *relative* path — or skip the file, which also sidesteps the
-  argument-path trap above:
-
-  ```bash
-  cd "/mnt/c/Users/wayne/GitHub/Python/Projects/Oil Price Webscraper"
-  ./.venv/Scripts/python.exe -m oilwatch.cli status > data/ow-status.json
-  ./.venv/Scripts/python.exe -c "import json; d = json.load(open('data/ow-status.json')); print(d['recommendation'])"
-  # or in one process, with nothing to cross:
-  ./.venv/Scripts/python.exe -c "from oilwatch.service import OilWatchApp; print(OilWatchApp().status()['recommendation'])"
-  ```
+- **`config/settings.json` is gitignored, and nothing runs without it.** A fresh
+  checkout has `settings.example.json` only, so `init` — and every other command —
+  raises `FileNotFoundError` naming the missing file. Copy the example and put the
+  home and postcode in it.
+- **`monitor-email` is not a command to try out.** It records what it reads and
+  deletes the messages it has processed, so run it when you mean to sweep.
+- **Two traps that used to bite on the Windows-side checkout**, kept because the
+  Windows tree is still there and can still be driven from WSL: passing a
+  `/mnt/c/...` path as an *argument* to the Windows python, and reading a file the
+  WSL shell wrote. Measured 2026-09-24 — `status > /tmp/ow-status.json` succeeded
+  under the Windows interpreter, and loading it raised `FileNotFoundError` because
+  the file was in `\\wsl.localhost\Ubuntu-24.04\tmp` while the interpreter resolved
+  `C:\tmp`. Neither applies to the WSL checkout, where one interpreter and one
+  filesystem see the same path; keep output inside the repo when you do drive the
+  Windows one, and read it by a relative path.
 - **A client that builds the stdio command by splitting it on spaces cannot use
   this path.** The repo lives under `Oil Price Webscraper`, so a client that
   word-splits the command sees `.../Projects/Oil` and fails with

@@ -69,19 +69,20 @@ what an earlier 216-vs-88 test count and an 8-vs-9 tool count were doing.
 
 ### Installation
 
-```powershell
+```bash
 # From the repository root (the folder containing pyproject.toml)
-cd <path-to-oilwatch>
+cd /home/wayne/github-wsl/oilwatch
 
-# Create and activate the virtual environment (Python 3.12+)
-python -m venv .venv
-.venv\Scripts\activate
+# Create and activate the virtual environment (Python 3.12+; this box's is 3.14)
+python3 -m venv .venv
+. .venv/bin/activate
 
-# Copy the settings template and fill in your own home, postcode and queries
-copy config\settings.example.json config\settings.json
+# Copy the settings template and fill in your own home, postcode and queries.
+# It is gitignored, and nothing runs without it - not even init.
+cp config/settings.example.json config/settings.json
 
 # Install the package with its dev extras
-pip install -e .[dev]
+pip install -e ".[dev]"
 
 # Download the Chromium build the browser connectors use
 python -m playwright install chromium
@@ -89,7 +90,7 @@ python -m playwright install chromium
 
 ### First Run
 
-```powershell
+```bash
 # Initialize database
 python -m oilwatch.cli init
 
@@ -115,7 +116,7 @@ you pass and searches from there, so substitute your own.
 
 ### Price Commands
 
-```powershell
+```bash
 # Get quotes from ALL suppliers (automated + manual instructions)
 python -m oilwatch.cli quote-all --postcode "AB00 0AA"
 # ...and print a summary of the run: how many suppliers answered, how each price
@@ -149,7 +150,7 @@ python -m oilwatch.cli update-brent
 
 ### Supplier Commands
 
-```powershell
+```bash
 # List ALL suppliers with contact details
 python -m oilwatch.cli suppliers
 
@@ -182,7 +183,7 @@ the price and deletes the message, so a processed reply cannot be counted twice.
 The sweep is the one thing here that *is* scheduled — it runs hourly on
 weekdays, because a supplier answers when it chooses.
 
-```powershell
+```bash
 # Fill every enquiry form the register asks for (see config/suppliers.json)
 python -m oilwatch.cli submit-requests
 
@@ -210,7 +211,7 @@ Recording a purchase is separate from buying: nothing here drives a browser or
 contacts a supplier. You buy by phone or on the supplier's own site, then write
 down what happened, so the market data is not the only thing the database knows.
 
-```powershell
+```bash
 # Record a purchase you have made (supplier by name, name fragment, or id)
 python -m oilwatch.cli record-purchase "Scottish Fuels" --price-per-liter 1.0894 --code autumn25
 
@@ -226,47 +227,53 @@ purchase cannot be filed against the wrong one.
 
 ### Automation Commands
 
-```powershell
+```bash
 # Run the scheduler by hand for a while (daily quotes, weekly discovery).
-# Nothing starts it automatically: prices are refreshed on demand, so this is
-# opt-in.
+# Nothing starts it automatically unless you enable the systemd unit below;
+# prices are refreshed on demand, so this is opt-in.
 python -m oilwatch.cli schedule --postcode "AB00 0AA"
 
 # Serve the MCP tools over streamable HTTP, for a client that dials a URL.
-# OpenClaw does not need this - it spawns the server over stdio on demand - and
-# nothing starts it automatically at logon either way.
+# A stdio client does not need this - it spawns the server on demand - and
+# nothing starts it at login either way.
 python -m oilwatch.mcp_server
 ```
 
 An HTTP server has to be *running* for its tools to exist, so it is started by
-whoever needs it rather than at logon. On a machine whose client lives in WSL and
-whose install is on Windows, `oil-mcp-up` (and `oil-mcp-down`) do that: the first
-starts the server on the Windows host and schedules its own stop after a timeout
-you pass in minutes, so nothing is left running when the work is done. Prefer it
-when a spawned child's slow start is dangerous — a stdio child that misses its
-init budget can take a whole harness down with a child-cleanup rejection, an HTTP
-server cannot — and note that a URL transport fails *survivably* when the server
-is down: the tools are absent until something starts it.
+whoever needs it rather than at login. `oil-mcp-up` (and `oil-mcp-down`) do that
+for a client that dials a URL: the first starts this checkout's server, with its
+own `.venv`, and schedules its own stop after a timeout you pass in minutes, so
+nothing is left running when the work is done. Prefer it when a spawned child's
+slow start is dangerous — a stdio child that misses its init budget can take a
+whole harness down with a child-cleanup rejection; an HTTP server cannot — and
+note that a URL transport fails *survivably* when the server is down: the tools
+are absent until something starts it.
 
-Both launchers are version-controlled here and installed by `install-wsl-helpers.sh`,
-run from *inside* WSL:
+The launchers are version-controlled here and installed, together with the
+systemd user units for the unattended runs, by `install-wsl-helpers.sh`:
 
 ```bash
-cd "/mnt/c/Users/wayne/GitHub/Python/Projects/Oil Price Webscraper"
-./install-wsl-helpers.sh          # oil-mcp-up and oil-mcp-down into ~/.local/bin
-~/.local/bin/oil-mcp-up 30        # then, before the first oilwatch call
-~/.local/bin/oil-mcp-down         # or let the timeout do it
+cd /home/wayne/github-wsl/oilwatch
+./install-wsl-helpers.sh            # symlinks into ~/.local/bin, units into ~/.config/systemd/user
+~/.local/bin/oil-mcp-up 30          # before the first oilwatch call
+~/.local/bin/oil-mcp-down           # or let the timeout do it
+
+# The unattended runs, installed but NOT enabled - they are your call:
+systemctl --user enable --now oilwatch-scheduler.service   # quotes, discovery, mailbox sweep
+systemctl --user enable --now oilwatch-email.timer         # sweep only - not with the scheduler
+loginctl enable-linger "$USER"                             # keep them up without a login
 ```
 
-The installer is the only supported route on purpose: these files must reach WSL as
-LF-only, and a script written from the Windows side comes back with CRLF, whose shebang
-then fails to exec with an error that reads like a missing file. It strips the CRs on
-the way in, re-running it reports drift rather than silently reinstalling, and
-`tests/test_wsl_helpers.py` refuses to let the committed bytes rot.
+The installer symlinks rather than copies: the checkout is in WSL now, so a
+symlink cannot become a stale second copy, and each installed name always serves
+these files. What still matters is pinned where it always was — the committed
+scripts are LF-only (`.gitattributes`), carry a `/bin/sh` shebang, and
+`tests/test_wsl_helpers.py` refuses to let those bytes rot or to let a helper
+start reaching across the VM boundary again.
 
 ### Utility Commands
 
-```powershell
+```bash
 # Initialize database and import the supplier register
 python -m oilwatch.cli init
 
@@ -382,22 +389,23 @@ return f"{cheapest['name']} at £{cheapest['price_per_liter']}/L (observed {chea
 ### Starting the MCP Server
 
 OpenClaw runs the server **on demand over stdio**: its `mcp.servers.oilwatch`
-entry spawns `.venv\Scripts\python -m oilwatch.mcp_server --stdio` when it needs
-the tools, so nothing has to be running beforehand and there is no host address
-to keep in step. To serve the same tools over streamable HTTP instead — for a
-client that dials a URL, or to use them by hand:
+entry spawns `.venv/bin/python -m oilwatch.mcp_server --stdio` when it needs the
+tools, so nothing has to be running beforehand and there is no host address to
+keep in step. To serve the same tools over streamable HTTP instead — for a client
+that dials a URL, or to use them by hand:
 
-```powershell
-# Streamable HTTP on 0.0.0.0:8000/mcp (MCP_HOST / MCP_PORT are respected)
+```bash
+# Streamable HTTP on 127.0.0.1:8000/mcp (MCP_HOST / MCP_PORT are respected)
 python -m oilwatch.mcp_server
 
-# or run the repo's launcher, which sets those two variables:
-start_mcp_server.bat
+# or the launcher, which starts it detached and bounds its life:
+oil-mcp-up 30
 ```
 
-A WSL client reaching that HTTP endpoint must use the Windows host address (the
-NAT gateway, e.g. `172.28.144.1`), never `localhost`; the stdio path above
-sidesteps that. Any MCP-capable client can use the server either way.
+A client on this box dials `127.0.0.1`. One on the other side of the VM boundary
+needs the server bound to every address (`MCP_HOST=0.0.0.0`) and the Windows host
+address (the NAT gateway, e.g. `172.28.144.1`), never `localhost`; the stdio path
+above sidesteps that. Any MCP-capable client can use the server either way.
 
 One trap when configuring a client: **the repo path contains a space**
 (`Oil Price Webscraper`). A client that builds the stdio command by splitting it
@@ -552,11 +560,16 @@ rather than copying:
 Supplier account passwords live here because the browser connectors must
 supply the real password to sign in.
 
-**This file is gitignored, and it is encrypted at rest** with Windows DPAPI
+**This file is gitignored.** On Windows it is encrypted at rest with DPAPI
 (`oilwatch/secretstore.py`), so it is readable only by your Windows account on
-this machine — a copy taken to another machine or account is useless. Legacy
-plain-JSON files are still read, and are re-encrypted on the next save. The
-envelope looks like this (`blob` is base64-encoded binary ciphertext):
+this machine — a copy taken to another machine or account is useless. In WSL there
+is no DPAPI, so the same file is plain JSON written by `mkstemp` and renamed, which
+leaves it mode `0600`: readable by this account on this box and nobody else, but
+not encrypted. Refusing to store the password would have locked the connectors out
+of the accounts they sign in with, so the fallback is stated rather than silent: a
+save that cannot encrypt logs a warning naming the file. Legacy plain-JSON
+files are still read, and are re-encrypted on the next save wherever DPAPI exists.
+The Windows envelope looks like this (`blob` is base64-encoded binary ciphertext):
 
 ```json
 {
@@ -600,8 +613,10 @@ worth keeping:
 
 - **Ordering** — OilWatch places no orders and has no tool that does. Buying is
   manual; `record-purchase` writes down a purchase already made.
-- **Email and SMS alerts** — a refresh raises a Windows toast when the cheapest
-  *supplier* changes, and stops there. An alert email would go from the owner's own
+- **Email and SMS alerts** — a refresh raises a toast when the cheapest *supplier*
+  changes, and stops there. The toast needs PowerShell, so it appears on Windows
+  and is skipped under WSL (logged at debug): there the sweep's own output and
+  `status` are where the cheapest is read. An alert email would go from the owner's own
   mailbox, which every other route in this tool treats as a deliberate act, and an
   SMS needs a provider and a number nobody has given. A price drop by the supplier
   already cheapest raises nothing either: that is the ordinary case, and an alert
@@ -700,9 +715,9 @@ uses a temp database), so no network or supplier sites are touched.
 
 ### Run from the command line
 
-```powershell
+```bash
 # Activate the virtual environment
-.venv\Scripts\activate
+. .venv/bin/activate
 
 # Run the full suite
 python -m unittest discover -s tests -t . -v
@@ -723,7 +738,7 @@ Both checkers are declared in the `dev` extra and both have their scope pinned i
 the repository rather than inherited from a default: Ruff's rule set in
 `pyproject.toml`, Pyright's analysis mode in `pyrightconfig.json`.
 
-```powershell
+```bash
 # Lint. A finding is fixed, or silenced with "# noqa: <rule> - <reason>".
 python -m ruff check .
 
@@ -763,7 +778,7 @@ Test files:
 
 ### Morning Price Check (2 minutes)
 
-```powershell
+```bash
 # 1. Check cheapest supplier
 python -m oilwatch.cli cheapest
 
@@ -774,7 +789,7 @@ python -m oilwatch.cli record-purchase "HomeFuels Direct" --price-per-liter 1.09
 
 ### Weekly Deep Dive (10 minutes)
 
-```powershell
+```bash
 # 1. Collect all quotes
 python -m oilwatch.cli quote-all --postcode "AB00 0AA"
 
@@ -793,7 +808,7 @@ python -m oilwatch.cli submit-requests --by-email
 one), then the reply window worked through in ten-minute passes, then the
 explorer page rebuilt and opened.
 
-```powershell
+```bash
 fetch_quotes.bat          # a 60-minute reply window, in six passes
 fetch_quotes.bat 30       # ...or 30, which is three
 ```
@@ -810,7 +825,7 @@ recorded; `oilwatch monitor-email` reads the replies later.
 A desktop shortcut is the same launcher one double-click away, wearing the icon
 `tools/make_icon.py` draws. From the repository root:
 
-```powershell
+```bash
 $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut(
   "$([Environment]::GetFolderPath('Desktop'))\OilWatch quotes.lnk")
 $lnk.TargetPath = "$PWD\fetch_quotes.bat"
@@ -835,7 +850,7 @@ reaches it: a number belongs in the register and in `contact.phone` as data,
 while a page whose column says "where to ask" would be offering a route the app
 does not take (2026-09-22).
 
-```powershell
+```bash
 python tools/build_explorer.py           # writes data/oilwatch-explorer.html
 python tools/build_explorer.py --check   # print the payload summary, write nothing
 start data\oilwatch-explorer.html
@@ -857,7 +872,7 @@ postcode. What is worth versioning is the price history, so
 `tools/build_snapshot.py` writes that half to `data/oilwatch-history.sqlite`,
 which *is* committed:
 
-```powershell
+```bash
 python tools/build_snapshot.py           # writes data/oilwatch-history.sqlite
 python tools/build_snapshot.py --check   # what would be written, and whether the export is behind
 ```
@@ -878,7 +893,7 @@ database was altered in place — is readable and reviewable without a row of da
 It is generated for the same reason the export is checked: a hand-written schema
 drifts from the code, and the suite fails if the two disagree.
 
-```powershell
+```bash
 python tools/dump_schema.py           # writes docs/schema.sql
 python tools/dump_schema.py --check   # in step with the code, or behind
 ```
@@ -911,7 +926,7 @@ mail is what the judgement must not miss; a domain in `excluded_domains` is one 
 must never name. Those two sets are the labelled half, and the stored
 probabilities are the other:
 
-```powershell
+```bash
 python tools/fuel_mail_calibration.py           # report the separation
 python tools/fuel_mail_calibration.py --check   # exit non-zero on a contradiction
 ```

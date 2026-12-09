@@ -20,13 +20,17 @@ is `streamable-http` instead (`MCP_HOST`, default `127.0.0.1`; `MCP_PORT`, defau
 `8000`), for a client that dials a URL rather than spawning a process — worth
 knowing because a spawned child that misses its init budget can take a whole
 harness down with a child-cleanup rejection, while an HTTP server cannot: only a
-spawned child has an authority to lose. Where the harness and the install are on
-opposite sides of a VM boundary (an agent in WSL, the venv on Windows), `oil-mcp-up
-[minutes]` starts the HTTP server there and schedules its own stop, and `oil-mcp-down`
-stops it now; nothing is left running in between. Both are version-controlled at the
-repo root (`oil-mcp-up.sh`, `oil-mcp-down.sh`) and installed by `install-wsl-helpers.sh`,
-run from inside WSL — never edit them on the Windows side, where they come back CRLF
-and the shebang stops executing.
+spawned child has an authority to lose. The app runs in this WSL checkout, so
+`oil-mcp-up [minutes]` starts the HTTP server *here*, with this checkout's own
+`.venv/bin/python`, and schedules its own stop; `oil-mcp-down` stops it now, and
+nothing is left running in between. It binds `127.0.0.1` by default, which is what a
+client on this box dials; pass `MCP_HOST=0.0.0.0` when the client is across the VM
+boundary, where WSL2 forwards a Windows-side localhost to a listener that is not
+loopback-only. Both scripts are version-controlled at the repo root
+(`oil-mcp-up.sh`, `oil-mcp-down.sh`) and installed by `install-wsl-helpers.sh` as
+symlinks, so the installed name always serves this checkout. They are LF-pinned:
+edited from the Windows side they come back CRLF and the shebang stops executing,
+which is why `tests/test_wsl_helpers.py` pins the bytes.
 
 **Through the CLI — twenty-two commands**, as `oilwatch <command>` or
 `python -m oilwatch.cli <command>`: `init`, `discover`, `suppliers`, `duplicates`,
@@ -166,16 +170,14 @@ leftover phone-route code.
   act (`record-purchase`); the `purchases` tool only reads back.
 - **Never edit this repository to work around a supplier problem.** Report what the
   tool said and let the owner decide.
-- **Never pass a `/mnt/c/...` path as an *argument*** to the Windows python — WSL
-  interop translates the executable path but not argument paths.
-- **Never hand it a path the WSL shell *wrote*, either.** A shell redirect runs on
-  the WSL side, so `oilwatch.cli status > /tmp/out.json` puts the file in *WSL's*
-  `/tmp` and the Windows interpreter then looks for `C:\tmp\out.json` and raises
-  `FileNotFoundError` — on a command that worked, with its output one namespace
-  away. Keep such a file inside the repo (both sides agree on
-  `.../Oil Price Webscraper/data/`) and read it by a relative path, or skip the
-  file: pipe it into the reader, or do it in one `python -c`. `user-guide.md`
-  §Traps has the working forms.
+- **Never assume `config/settings.json` exists.** It is gitignored, so a fresh
+  checkout has only `settings.example.json`, and every command raises
+  `FileNotFoundError` naming the missing file until you copy the example and fill
+  in the home and postcode. `oilwatch init` cannot run before that — it needs the
+  settings to open the database.
+- **Never run `monitor-email` to "see what it does".** It records what it reads and
+  deletes the messages it processed. `oil-mcp-up`-style idling is harmless; this one
+  is not.
 - **Never try to fix the gateway crash here.** A stdio child that misses its init
   budget can take the whole OpenClaw gateway down with a child-cleanup rejection;
   that is an OpenClaw defect, tracked upstream, not this repository's problem.
