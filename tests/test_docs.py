@@ -43,10 +43,16 @@ README = (ROOT / "README.md").read_text(encoding="utf-8")
 AGENTS = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
 LIVE_SETTINGS = ROOT / "config" / "settings.json"
 EXAMPLE_SETTINGS = ROOT / "config" / "settings.example.json"
-SHARED_ENV = ROOT / "oilwatch_env.bat"
-#: Every batch file that runs OilWatch unattended. Two of them predate this guard;
-#: fetch_quotes.bat is the one-click refresh the desktop shortcut targets.
-LAUNCHERS = ("start_scheduler.bat", "monitor_email.bat", "fetch_quotes.bat")
+#: Each unattended launcher family and the one file that defines its log path.
+#: The batch family predates this guard (fetch_quotes.bat is the one-click refresh
+#: the desktop shortcut targets). The shell family was added on 2026-12-09, when the
+#: app moved to running in this WSL checkout: the same three jobs, the same rule that
+#: one value is defined once. cmd.exe cannot source a shell script, so the pair is
+#: per family rather than shared across both.
+LAUNCHERS = {
+    "oilwatch_env.bat": ("start_scheduler.bat", "monitor_email.bat", "fetch_quotes.bat"),
+    "oilwatch_env.sh": ("start_scheduler.sh", "monitor_email.sh", "fetch_quotes.sh"),
+}
 
 
 def _decorated_tools() -> int:
@@ -400,22 +406,32 @@ class LogPathSourceTests(unittest.TestCase):
     """
 
     def test_the_shared_env_file_is_where_the_log_path_lives(self) -> None:
-        self.assertIn(
-            LOG_FILE_ENV,
-            SHARED_ENV.read_text(encoding="utf-8"),
-            "the shared env file is where the log path is meant to be defined",
-        )
+        for shared in LAUNCHERS:
+            with self.subTest(env=shared):
+                self.assertIn(
+                    LOG_FILE_ENV,
+                    (ROOT / shared).read_text(encoding="utf-8"),
+                    f"{shared} is where the log path is meant to be defined",
+                )
 
     def test_a_launcher_calls_the_shared_file_rather_than_redefining_it(self) -> None:
-        for name in LAUNCHERS:
-            text = (ROOT / name).read_text(encoding="utf-8")
-            with self.subTest(launcher=name):
-                self.assertIn(SHARED_ENV.name, text, f"{name} must call the shared env file")
-                for line in text.splitlines():
-                    self.assertFalse(
-                        line.strip().lower().startswith("set") and LOG_FILE_ENV in line,
-                        f"{name} defines the log path itself; it belongs in {SHARED_ENV.name}",
-                    )
+        for shared, names in LAUNCHERS.items():
+            for name in names:
+                text = (ROOT / name).read_text(encoding="utf-8")
+                with self.subTest(launcher=name):
+                    self.assertIn(shared, text, f"{name} must call {shared}")
+                    for line in text.splitlines():
+                        stripped = line.strip()
+                        # cmd.exe spells an assignment `set VAR=...`; sh spells it
+                        # `VAR=...` (and `export VAR=...`). Both are the copy the
+                        # shared env file exists to prevent.
+                        defines = (
+                            stripped.lower().startswith("set") and LOG_FILE_ENV in stripped
+                        ) or stripped.startswith(f"{LOG_FILE_ENV}=")
+                        self.assertFalse(
+                            defines,
+                            f"{name} defines the log path itself; it belongs in {shared}",
+                        )
 
 
 if __name__ == "__main__":

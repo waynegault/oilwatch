@@ -1,62 +1,67 @@
 #!/bin/sh
 # Stop the OilWatch MCP server that oil-mcp-up started. Harmless when nothing is up.
 #
-# Install it with install-wsl-helpers.sh from this checkout, never by hand: it must
-# reach WSL as an LF-only file, and a CRLF shebang fails to exec with an error that
-# reads like a missing file. The repo copy is the canonical one.
+# Install it with install-wsl-helpers.sh from this checkout, never by hand: the
+# installed name is a symlink back to this file, so there is no second copy to drift.
 #
-# The server is a *Windows* process. This machine sets appendWindowsPath = false in
-# /etc/wsl.conf (deliberate, see the host notes), so no Windows binary is ever on the
-# PATH — each one is named by absolute path. netstat and taskkill are .exe files that
-# interop runs directly, so cmd.exe is not needed at all (the pipe below is this
-# shell's, not cmd's).
-# tr -d '\r' matters: Windows tool output ends every field in a carriage return, and a
-# pid with a \r inside it is not a pid taskkill accepts.
+# This is the WSL side of the old Windows bridge. It asks the kernel who is listening
+# on the port (`ss`) rather than netstat.exe, and stops the pid with a plain signal
+# rather than taskkill.exe, because the server is now a process in this distro.
+# appendWindowsPath is false in /etc/wsl.conf, so no Windows tool would be on the
+# PATH anyway.
 set -eu
 
-SYS=/mnt/c/Windows/System32
 PORT="${MCP_PORT:-8000}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+PIDFILE="$XDG_RUNTIME_DIR/oilwatch-mcp-$PORT.pid"
 
 # The port's listening pids, so the same question can be asked before and after.
+# -H drops the header row; the pid is the only field taken from users:(("python",pid=...)).
 listening_pids() {
-  "$SYS/netstat.exe" -ano | tr -d '\r' \
-    | awk -v port=":$PORT" '$1 == "TCP" && $4 == "LISTENING" && $2 ~ port { print $5 }' \
+  ss -ltnpH "sport = :$PORT" 2>/dev/null \
+    | grep -o 'pid=[0-9][0-9]*' \
+    | cut -d= -f2 \
     | sort -u
 }
-
-for exe in "$SYS/netstat.exe" "$SYS/taskkill.exe"; do
-  if [ ! -x "$exe" ]; then
-    echo "oil-mcp-down: no $exe on this machine" >&2
-    exit 1
-  fi
-done
 
 pids=$(listening_pids)
 
 if [ -z "$pids" ]; then
+  rm -f "$PIDFILE"
   echo "oil-mcp-down: nothing listening on port $PORT"
   exit 0
 fi
 
-stopped=0
+# SIGTERM first: the server holds SQLite handles and an MCP session, and killing it
+# outright is the fallback rather than the opening move.
 for pid in $pids; do
-  [ "$pid" = "0" ] && continue
-  if "$SYS/taskkill.exe" /PID "$pid" /F >/dev/null 2>&1; then
-    echo "oil-mcp-down: stopped pid $pid"
-    stopped=$((stopped + 1))
-  fi
+  kill -TERM "$pid" 2>/dev/null || true
+done
+
+# Bounded wait for the port to clear. A server that is mid-response can take a moment;
+# this bounds the wait without treating "slower than expected" as a failure.
+i=0
+while [ "$i" -lt 20 ] && [ -n "$(listening_pids)" ]; do
+  i=$((i + 1))
+  sleep 0.25
+done
+
+# Whatever ignored SIGTERM is stopped outright: the caller asked for it gone.
+for pid in $(listening_pids); do
+  kill -KILL "$pid" 2>/dev/null || true
 done
 
 # The exit status is the *condition*, never this invocation's kill count. Two runs
 # overlap routinely — the TTL timer fires while a hand-run is in flight, or two
 # timers fire together — and then they both see the listening pid, the first one
-# removes it, and the second's taskkill fails because there is nothing left to
-# kill. Counting wins made that second run exit 1, and systemd recorded it as a
-# failed transient unit: two of them on 2026-09-24 at 17:14, both oil-mcp-down,
-# both having done their job. "The listener I wanted gone is gone" is success.
+# removes it, and the second's kill fails because there is nothing left to kill.
+# Counting wins made that second run exit 1, and systemd recorded it as a failed
+# transient unit: two of them on 2026-09-24 at 17:14, both oil-mcp-down, both having
+# done their job. "The listener I wanted gone is gone" is success.
 remaining=$(listening_pids)
 if [ -z "$remaining" ]; then
-  [ "$stopped" -gt 0 ] || echo "oil-mcp-down: port $PORT was already clear - another invocation stopped it"
+  rm -f "$PIDFILE"
+  echo "oil-mcp-down: port $PORT is clear"
   exit 0
 fi
 
