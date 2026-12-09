@@ -27,6 +27,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -75,10 +76,27 @@ def _subcommands() -> int:
     )
 
 
-def _discovered_tests() -> int:
-    """How many tests a fresh discovery run finds, this one included."""
+def _discovered_tests(tests_dir: Path | None = None, top_level: Path | None = None) -> int:
+    """How many tests a fresh discovery run finds, this one included.
+
+    A module that cannot import is replaced by a single placeholder case, so an
+    interpreter missing a dependency reports a *smaller* suite rather than an
+    unusable one. Measured 2026-12-09: discovery under the editor's 3.14 found
+    376 cases against the 850 in the tree, and the caller below blamed README
+    and told the reader to write the shortfall into the document. Refuse to
+    report a count when a module failed to import, so the red names the cause.
+    """
     loader = unittest.TestLoader()
-    return loader.discover(str(ROOT / "tests"), top_level_dir=str(ROOT)).countTestCases()
+    suite = loader.discover(
+        str(tests_dir or ROOT / "tests"), top_level_dir=str(top_level or ROOT)
+    )
+    if loader.errors:
+        raise AssertionError(
+            f"test discovery is incomplete: {len(loader.errors)} test module(s) failed to "
+            f"import, so README's count cannot be checked against it. "
+            f"First: {loader.errors[0].splitlines()[0]}"
+        )
+    return suite.countTestCases()
 
 
 def _package_modules() -> int:
@@ -154,6 +172,58 @@ class CountTests(unittest.TestCase):
             _stated(r"^\| Modules under `oilwatch/` \| (\d+)", what="the modules row"),
             _package_modules(),
         )
+
+
+class DiscoveryCompletenessTests(unittest.TestCase):
+    """A module that cannot import must not read as a slightly smaller suite."""
+
+    def test_an_unimportable_module_refuses_the_count(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = _probe_package(root)
+            (package / "test_ok.py").write_text(
+                "import unittest\n\n"
+                "class T(unittest.TestCase):\n"
+                "    def test_it(self):\n"
+                "        pass\n",
+                encoding="utf-8",
+            )
+            (package / "test_broken.py").write_text(
+                "import a_module_that_does_not_exist\n", encoding="utf-8"
+            )
+            with self.assertRaises(AssertionError) as caught:
+                _discovered_tests(package, root)
+        message = str(caught.exception)
+        self.assertIn("failed to import", message)
+        self.assertIn("test_broken", message)
+
+    def test_a_complete_tree_still_counts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = _probe_package(root)
+            (package / "test_ok.py").write_text(
+                "import unittest\n\n"
+                "class T(unittest.TestCase):\n"
+                "    def test_one(self):\n"
+                "        pass\n"
+                "    def test_two(self):\n"
+                "        pass\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(_discovered_tests(package, root), 2)
+
+
+def _probe_package(root: Path) -> Path:
+    """A throwaway importable package, named uniquely so two probes cannot collide.
+
+    Discovery imports the modules it finds and leaves them in ``sys.modules``, so
+    a fixed name would make the second probe in one process import the first
+    probe's (deleted) tree.
+    """
+    package = root / f"probe_{root.name.replace('-', '_')}"
+    package.mkdir()
+    (package / "__init__.py").write_text("", encoding="utf-8")
+    return package
 
 
 class ReferenceTests(unittest.TestCase):
