@@ -6,8 +6,10 @@
   // (the installed 1.1.414 also bundles it as its default), so pinning it
   // changes nothing now.
   //
-  // Pylance reads this file, and .vscode/settings.json pins the same mode for
-  // the editor, so `pyright` and the Problems panel answer the same question.
+  // Pylance reads this file, so the Problems panel answers the same question as
+  // `pyright`. The mode is deliberately not mirrored into a python.analysis
+  // setting: beside a config file Pylance ignores that setting and warns that it
+  // is overridden (docs/inspection.md 15.19).
   "typeCheckingMode": "standard",
   "include": ["oilwatch"],
   "exclude": [".venv", "graphify-out", "**/node_modules"],
