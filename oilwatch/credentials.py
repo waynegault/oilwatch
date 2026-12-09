@@ -16,7 +16,10 @@ from typing import Any
 from oilwatch import secretstore
 from oilwatch.config import CHECKOUT_ROOT
 from oilwatch.identity import load_contact
+from oilwatch.logging_setup import get_logger
 from oilwatch.models import utcnow_naive
+
+log = get_logger("credentials")
 
 ENVELOPE_KEY = "format"
 ENVELOPE_FORMAT = "dpapi"
@@ -189,6 +192,17 @@ class CredentialManager:
                 self._encrypted = True
                 return
 
+            # Said out loud, once per save: a secret that lands on disk unencrypted
+            # is the kind of silent fallback that is only discovered later. The
+            # write is still atomic and the file is 0600 (mkstemp's mode survives
+            # os.replace), so this names the real protection rather than implying
+            # there is none.
+            log.warning(
+                "storing credentials unencrypted in %s: no OS key store is available "
+                "(Windows DPAPI is not), so the file is protected by its 0600 mode and "
+                "the gitignore only",
+                self.config_path,
+            )
             self._write_atomically(json.dumps(payload, indent=2))
             self._encrypted = False
 

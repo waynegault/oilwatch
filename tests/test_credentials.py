@@ -113,11 +113,25 @@ class EncryptionAtRestTests(unittest.TestCase):
         self.assertIsNone(manager.get_credentials("valueoils"))
 
     def test_falls_back_to_plaintext_when_dpapi_unavailable(self) -> None:
-        with patch("oilwatch.credentials.secretstore.available", return_value=False):
+        """No key store means plain text - said out loud, and owner-only on POSIX.
+
+        Refusing would lock the connectors out of the accounts they sign in with,
+        so the fallback is deliberate. An unencrypted secret that lands with no
+        notice is the other failure, so it is named in the log; and the atomic
+        write goes through ``mkstemp``, whose 0600 survives ``os.replace``, which
+        is the protection the file actually has on a box without DPAPI.
+        """
+        with (
+            patch("oilwatch.credentials.secretstore.available", return_value=False),
+            self.assertLogs("oilwatch.credentials", level="WARNING") as captured,
+        ):
             manager = CredentialManager(self.path)
             manager.set_credentials("valueoils", "plain")
         self.assertFalse(manager.is_encrypted)
         self.assertIn("plain", self.path.read_text(encoding="utf-8"))
+        self.assertIn("unencrypted", "\n".join(captured.output))
+        if os.name == "posix":
+            self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
 
     def test_no_leftover_temp_file_beside_the_store(self) -> None:
         """The write goes through a temp file, and the temp file must not stay.
