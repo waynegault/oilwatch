@@ -91,10 +91,14 @@ def _discovered_tests(tests_dir: Path | None = None, top_level: Path | None = No
         str(tests_dir or ROOT / "tests"), top_level_dir=str(top_level or ROOT)
     )
     if loader.errors:
+        # typeshed declares ``TestLoader.errors`` as ``list[type[BaseException]]``,
+        # but CPython appends the formatted message string. ``str()`` states what is
+        # there at runtime instead of suppressing the checker's reading.
+        first_error = str(loader.errors[0]).splitlines()[0]
         raise AssertionError(
             f"test discovery is incomplete: {len(loader.errors)} test module(s) failed to "
             f"import, so README's count cannot be checked against it. "
-            f"First: {loader.errors[0].splitlines()[0]}"
+            f"First: {first_error}"
         )
     return suite.countTestCases()
 
