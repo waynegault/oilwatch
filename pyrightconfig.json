@@ -11,6 +11,15 @@
   // setting: beside a config file Pylance ignores that setting and warns that it
   // is overridden (docs/inspection.md 15.19).
   "typeCheckingMode": "standard",
+  // The analysis platform is pinned for the same reason, and it became load-
+  // bearing on 2026-12-09: pyright defaults it to the host running the check, so
+  // the Linux box reported nine errors the Windows box never sees — winreg's
+  // hives and functions, and ctypes.windll/get_last_error. Both are real on the
+  // platform this package runs on (registry reads for Chrome and the API key,
+  // the Windows DPAPI store) and simply absent from a Linux typeshed. "Windows"
+  // is a statement about the product, not about the machine running the check;
+  // the suite is what runs on Linux, and it is green there.
+  "pythonPlatform": "Windows",
   "include": ["oilwatch"],
   "exclude": [".venv", "graphify-out", "**/node_modules"],
   "venvPath": ".",
