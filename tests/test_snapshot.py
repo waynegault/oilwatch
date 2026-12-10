@@ -47,8 +47,9 @@ SUPPLIER = {
 
 
 @unittest.skipUnless(
-    (ROOT / "config" / "contact.json").exists() and (ROOT / "config" / "settings.json").exists(),
-    "the export redacts the owner's own details, read from config files a fresh clone has not got",
+    (ROOT / "config" / "settings.json").exists(),
+    "build_snapshot reads load_settings() for the home label it redacts, "
+    "and config/settings.json is gitignored",
 )
 class CommittedExportDriftTests(unittest.TestCase):
     """``--check`` has to tell "in step" from both kinds of drift."""
