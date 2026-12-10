@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import base64
+import ctypes
 import json
 import os
 import tempfile
+import types
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -144,16 +146,150 @@ class EncryptionAtRestTests(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in self.path.parent.iterdir()), [self.path.name])
 
 
-class DpapiRoundTripTests(unittest.TestCase):
-    @unittest.skipUnless(secretstore.available(), "DPAPI is Windows-only")
-    def test_protect_then_unprotect(self) -> None:
-        secret = b'{"credentials": {"valueoils": {"password": "hunter2"}}}'
-        self.assertEqual(secretstore.unprotect(secretstore.protect(secret)), secret)
+class _FakeCrypt32:
+    """The two-call contract ``secretstore`` asks of ``ctypes.windll``.
 
-    @unittest.skipUnless(secretstore.available(), "DPAPI is Windows-only")
-    def test_unprotect_rejects_junk(self) -> None:
-        with self.assertRaises(OSError):
-            secretstore.unprotect(b"definitely not a dpapi blob")
+    The real API is "fill an output blob", which ctypes cannot express in a fake;
+    what is modelled instead is exactly what the code takes from it — a boolean
+    success and an output blob — plus a record of the arguments, so a case can say
+    what was passed rather than only that nothing raised. ``output`` is handed back
+    as ciphertext, so a round trip proves the buffer path, not a no-op.
+    """
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, tuple]] = []
+        self.succeeds = True
+        self.output = b"encrypted-for-this-user"
+
+    def _record(self, function: str):
+        def call(*args):
+            self.calls.append((function, args))
+            if not self.succeeds:
+                return False
+            out_blob = args[-1]._obj
+            cipher = secretstore._blob_from_bytes(self.output)
+            out_blob.cbData = cipher.cbData
+            out_blob.pbData = cipher.pbData
+            return True
+
+        return call
+
+    def __getattr__(self, name: str):
+        if name in {"CryptProtectData", "CryptUnprotectData"}:
+            return self._record(name)
+        raise AttributeError(name)
+
+
+class DpapiWalkTests(unittest.TestCase):
+    """Every line of the DPAPI walk, run on this box rather than on Windows only.
+
+    These were two cases carrying ``@unittest.skipUnless(secretstore.available())``,
+    so on Linux — where the app now runs — they checked nothing: coverage measured
+    68% of ``secretstore.py`` missing, both failure branches and the buffer
+    handshake among it. What is faked is ``ctypes.windll`` inside the module's own
+    ``ctypes``, so ``available`` keeps answering for the real platform and the code
+    between ``available()`` and the call is the code that ships.
+    """
+
+    def setUp(self) -> None:
+        self.crypt32 = _FakeCrypt32()
+        self.freed: list[bytes] = []
+        patcher = patch.object(
+            secretstore.ctypes,
+            "windll",
+            _Windll(self.crypt32, local_free=self._record_free),
+            create=True,
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        availability = patch.object(secretstore, "available", return_value=True)
+        availability.start()
+        self.addCleanup(availability.stop)
+
+    def _record_free(self, pointer) -> None:
+        # kernel32.LocalFree receives the pointer DPAPI allocated; the bytes behind
+        # it are what unprotect handed back, so recording them proves the free took
+        # the returned blob rather than a copy or a NULL.
+        self.freed.append(ctypes.string_at(pointer))
+
+    def test_protect_asks_for_a_silent_call_and_passes_the_secret(self) -> None:
+        """A prompt would hang an unattended run, and the secret must actually cross."""
+        secret = b'{"credentials": {"valueoils": {"password": "hunter2"}}}'
+
+        self.assertEqual(secretstore.protect(secret), b"encrypted-for-this-user")
+
+        (function, args), = self.crypt32.calls
+        self.assertEqual(function, "CryptProtectData")
+        self.assertEqual(args[-2], secretstore.CRYPTPROTECT_UI_FORBIDDEN)
+        passed = ctypes.string_at(args[0]._obj.pbData, args[0]._obj.cbData)
+        self.assertEqual(passed, secret, "the plaintext never reached crypt32")
+
+    def test_unprotect_returns_the_decrypted_bytes_and_frees_the_blob(self) -> None:
+        """DPAPI allocates the result, so the free is part of the contract, not tidying."""
+        self.assertEqual(secretstore.unprotect(b"ciphertext"), b"encrypted-for-this-user")
+
+        self.assertEqual(
+            self.freed, [b"encrypted-for-this-user"], "the returned blob was not freed"
+        )
+
+    def test_a_failed_protect_call_is_an_error_naming_the_windows_code(self) -> None:
+        """A save that silently wrote plaintext would call a broken DPAPI a success."""
+        self.crypt32.succeeds = False
+        with (
+            patch.object(secretstore.ctypes, "get_last_error", return_value=13, create=True),
+            self.assertRaises(OSError) as caught,
+        ):
+            secretstore.protect(b"secret")
+        self.assertEqual(caught.exception.args, (13, "CryptProtectData failed"))
+
+    def test_a_failed_unprotect_call_is_an_error_naming_the_windows_code(self) -> None:
+        self.crypt32.succeeds = False
+        with (
+            patch.object(secretstore.ctypes, "get_last_error", return_value=13, create=True),
+            self.assertRaises(OSError) as caught,
+        ):
+            secretstore.unprotect(b"ciphertext")
+        self.assertEqual(caught.exception.args, (13, "CryptUnprotectData failed"))
+
+
+class _Windll:
+    """``ctypes.windll`` with crypt32 and a recording kernel32.LocalFree."""
+
+    def __init__(self, crypt32: _FakeCrypt32, *, local_free) -> None:
+        self.crypt32 = crypt32
+        self.kernel32 = types.SimpleNamespace(LocalFree=local_free)
+
+
+class KeyStoreAvailabilityTests(unittest.TestCase):
+    """What ``available`` says, on either platform, without a skip."""
+
+    def test_only_windows_can_reach_dpapi(self) -> None:
+        with patch.object(secretstore.sys, "platform", "linux"):
+            self.assertFalse(secretstore.available())
+
+    def test_windows_with_the_dll_api_is_available(self) -> None:
+        """The positive half of the gate: the platform alone is not enough, nor too much."""
+        with (
+            patch.object(secretstore.sys, "platform", "win32"),
+            patch.object(secretstore.ctypes, "windll", types.SimpleNamespace(), create=True),
+        ):
+            self.assertTrue(secretstore.available())
+
+    def test_protect_refuses_where_there_is_no_key_store(self) -> None:
+        with (
+            patch.object(secretstore, "available", return_value=False),
+            self.assertRaises(OSError) as caught,
+        ):
+            secretstore.protect(b"secret")
+        self.assertIn("only available on Windows", str(caught.exception))
+
+    def test_unprotect_refuses_where_there_is_no_key_store(self) -> None:
+        with (
+            patch.object(secretstore, "available", return_value=False),
+            self.assertRaises(OSError) as caught,
+        ):
+            secretstore.unprotect(b"ciphertext")
+        self.assertIn("only available on Windows", str(caught.exception))
 
 
 class LoadFailureTests(unittest.TestCase):
