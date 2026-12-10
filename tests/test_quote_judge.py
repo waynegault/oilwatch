@@ -21,12 +21,35 @@ from __future__ import annotations
 import json
 import os
 import sys
+import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import httpx
 
 from oilwatch import quote_judge
+
+
+class _StubWinreg(types.ModuleType):
+    """The four attributes the registry walk takes, on any box.
+
+    A subclass rather than attributes assigned onto a bare ``ModuleType``: a module
+    gains names at runtime, which a bare ``ModuleType`` does not model, so every
+    assignment would read as an error to a type check while working at run time.
+    """
+
+    HKEY_CURRENT_USER = "HKEY_CURRENT_USER"
+    HKEY_LOCAL_MACHINE = "HKEY_LOCAL_MACHINE"
+    OpenKey = MagicMock()
+    QueryValueEx = MagicMock()
+
+
+def _stub_winreg(**overrides) -> _StubWinreg:
+    """A fresh registry stub per case; nothing is shared between them."""
+    stub = _StubWinreg("winreg")
+    for name, value in overrides.items():
+        setattr(stub, name, value)
+    return stub
 
 
 def _client(responder) -> httpx.Client:
@@ -156,26 +179,54 @@ class KeyTests(unittest.TestCase):
             self.addCleanup(client.close)
             self.assertIsNone(quote_judge.fuel_mail_probability("a message", client=client))
 
-    @unittest.skipUnless(sys.platform == "win32", "reads the Windows user environment")
     def test_the_windows_key_is_read_from_the_user_environment(self) -> None:
         """``HKCU\\Environment`` is where the key was put, and the hive is the point.
 
         Reading the machine hive or another subkey would find nothing, and finding
         nothing is indistinguishable from not having a key at all.
-        """
-        import winreg
 
-        with patch("winreg.QueryValueEx", return_value=("from-registry", 1)) as query, patch(
-            "winreg.OpenKey"
-        ) as open_key:
+        Run on every box, not only Windows: the hive is a constant the code passes,
+        so supplying a ``winreg`` in ``sys.modules`` and a Windows ``sys.platform``
+        exercises the walk itself. The previous form patched ``winreg`` on Windows
+        only and skipped elsewhere — where this app now runs — so the hive was
+        asserted nowhere.
+        """
+        winreg = _stub_winreg(QueryValueEx=MagicMock(return_value=("from-registry", 1)))
+
+        with (
+            patch.object(quote_judge.sys, "platform", "win32"),
+            patch.dict(sys.modules, {"winreg": winreg}),
+        ):
             self.assertEqual(quote_judge._key_from_windows_environment(), "from-registry")
 
-        self.assertEqual(open_key.call_args.args, (winreg.HKEY_CURRENT_USER, "Environment"))
-        self.assertEqual(query.call_args.args[1], quote_judge.ENV_VAR)
+        self.assertEqual(
+            winreg.OpenKey.call_args.args, (winreg.HKEY_CURRENT_USER, "Environment")
+        )
+        self.assertEqual(winreg.QueryValueEx.call_args.args[1], quote_judge.ENV_VAR)
 
-    @unittest.skipUnless(sys.platform == "win32", "reads the Windows user environment")
     def test_a_missing_windows_key_is_none_rather_than_an_error(self) -> None:
-        with patch("winreg.OpenKey", side_effect=OSError("no such value")):
+        """No such value is "this install has no key", not a crash in the sweep."""
+        winreg = _stub_winreg(OpenKey=MagicMock(side_effect=OSError("no such value")))
+
+        with (
+            patch.object(quote_judge.sys, "platform", "win32"),
+            patch.dict(sys.modules, {"winreg": winreg}),
+        ):
+            self.assertIsNone(quote_judge._key_from_windows_environment())
+
+    def test_a_windows_key_that_reads_blank_is_none(self) -> None:
+        """An empty string would be passed on as a key and the request would 401."""
+        winreg = _stub_winreg(QueryValueEx=MagicMock(return_value=("   ", 1)))
+
+        with (
+            patch.object(quote_judge.sys, "platform", "win32"),
+            patch.dict(sys.modules, {"winreg": winreg}),
+        ):
+            self.assertIsNone(quote_judge._key_from_windows_environment())
+
+    def test_off_windows_the_registry_is_never_touched(self) -> None:
+        """The registry branch is Windows-only, and asking it off Windows finds nothing."""
+        with patch.object(quote_judge.sys, "platform", "linux"):
             self.assertIsNone(quote_judge._key_from_windows_environment())
 
 
