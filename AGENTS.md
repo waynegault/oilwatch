@@ -190,3 +190,44 @@ leftover phone-route code.
 - The repo path contains a **space**, so a client that word-splits the stdio
   command fails with `spawn .../Projects/Oil ENOENT`; give such a client a
   space-free wrapper. `user-guide.md` §Traps has the working forms.
+
+## Box-sensitive code (Wayne, 2026-12-10)
+
+This repository runs on **either of two machines**, and a session may be on
+either. Establish which box you are on *before you act*: `uname -m` decides it
+and `hostname` corroborates. It changes between sessions — never infer it from
+the checkout you have open. Wayne's full policy text and the four clauses are
+in `~/.qwen/memories/practice_standard/box-sensitive-code.md`.
+
+| Box | Dell XPS15-9520 | ASUS ProArt P16 |
+| --- | --- | --- |
+| Architecture | `x86_64` | `aarch64` |
+| Hostname | `XPS15-9520` | `ProArtH7607` |
+| CPU | i9-12900HK, 14 cores (6 P + 8 E) | 20 logical (10× X925 + 10× A725) |
+| System RAM | 64 GB | 128 GB unified LPDDR5X |
+
+**1. No single-box literal.** Browser driver paths, the MCP listen host and
+port (`MCP_HOST` / `MCP_PORT`, default `127.0.0.1:8000`), data and cache roots,
+and the Chromium binary `undetected-chromedriver` and `playwright` pick are
+machine facts. Resolve them at runtime or from configuration; do not paste a
+value that only holds on the box you are on. A wrong literal here fails
+**quietly** — a driver that launches no browser, a listener nobody reaches —
+not with a crash.
+
+**2. Dependencies must install the host's own build.** `pyproject.toml` is the
+only dependency declaration — never add a `requirements.txt` beside it. The
+stack carries **OS- and architecture-specific wheels and driver downloads**
+(`playwright`, `undetected-chromedriver`, `selenium`, `matplotlib`), so a
+resolved version is proof only for the box that resolved it. After building the
+environment on a box, prove it **on that box** — import the package and launch
+one browser — rather than assuming the other box's cached result carries over.
+
+**3. Each box tends only its own state.** This tool's live data lives on
+whichever box runs it (`data/`, the cache, the scheduler's state), and the two
+boxes' data are not interchangeable. Inspect and act on the box you are on; the
+other box's data, scheduler and runner registrations are not yours to diagnose
+or repair from here.
+
+**4. State which box a change was verified on.** A hand-back that says
+"verified" names it. Verified on one box and not the other is reported exactly
+that way — never as "works".
