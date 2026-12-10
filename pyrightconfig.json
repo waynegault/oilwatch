@@ -7,9 +7,15 @@
   // changes nothing now.
   //
   // Pylance reads this file, so the Problems panel answers the same question as
-  // `pyright`. The mode is deliberately not mirrored into a python.analysis
-  // setting: beside a config file Pylance ignores that setting and warns that it
-  // is overridden (docs/inspection.md 15.19).
+  // `pyright`. That has two consequences for a VS Code setting it would answer:
+  // a python.analysis setting this file can express is refused with
+  // settingsNotOverridable instead of obeyed, and one this file cannot express
+  // has no reach here at all. extraPaths is the third kind — this file can
+  // express it, and does not need to: pyright puts the config file's own
+  // directory on the search path (measured 2026-12-10: `import tests.x` and
+  // `import pkg.x` resolve with neither extraPaths nor a venv install, and
+  // `pyright tests` reports 0 errors), so there is nothing to mirror and no
+  // settings.json entry to keep in step.
   "typeCheckingMode": "standard",
   // The analysis platform is pinned for the same reason, and it became load-
   // bearing on 2026-12-09: pyright defaults it to the host running the check, so
@@ -20,6 +26,10 @@
   // is a statement about the product, not about the machine running the check;
   // the suite is what runs on Linux, and it is green there.
   "pythonPlatform": "Windows",
+  // reportMissingImports is deliberately NOT set: pyright's default is "error"
+  // (measured 2026-12-10 with a one-line probe), and that is the stricter and
+  // more useful reading. The suite is what proves a dependency is installed;
+  // the checker should not be asked to stop noticing a module that is not.
   "include": ["oilwatch"],
   "exclude": [".venv", "graphify-out", "**/node_modules"],
   "venvPath": ".",
