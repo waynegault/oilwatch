@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import Any
 
 from oilwatch.connectors.browser_base import BrowserConnector
@@ -30,6 +31,29 @@ STANDARD_TOTAL_RE = re.compile(
 _POSTCODE_SELECTOR = (
     'input[name="postcode"], input[id*="postcode"], '
     'input[placeholder*="postcode"], input[autocomplete="postal-code"]'
+)
+
+#: How a per-litre price may be written, and how to read each form. Every pattern
+#: is anchored to a per-litre unit or to a two-word label, and a figure whose text
+#: says pence is converted as pence rather than by magnitude. Three defects were
+#: fixed here, each of which stored a plausible wrong number:
+#:
+#: * a bare `price.*?£?(\d+\.\d{2})` and a `total.*?…` beside it matched the
+#:   *delivery total* — on `£1,195.70` the comma is skipped, `\d+` starts at
+#:   "195", and the capture became £1.957/L;
+#: * `normalise_price_per_litre` decides by magnitude (100 and up is pence), so
+#:   the pence patterns read an ordinary sub-£1/L kerosene quote ("95.50p/l") as
+#:   £95.50/L;
+#: * an integer-only `(\d+)p` pattern matched the fraction inside "95.5p/l" and
+#:   read 5p.
+#:
+#: The element scan reads through this list too, rather than taking any
+#: `\d+\.\d{2}` it finds in a `.price` or `.total` element, which reintroduced the
+#: delivery-total bug one layer down.
+_PER_LITRE_PATTERNS: tuple[tuple[str, Callable[[str], float | None]], ...] = (
+    (r"£?(\d+\.\d{2})\s*(?:per\s*)?litre", normalise_price_per_litre),
+    (r"(\d+(?:\.\d{1,2})?)\s*p(?:ence)?\s*/\s*l", pence_to_pounds),
+    (r"unit\s*price.*?£?(\d+\.\d{2})", normalise_price_per_litre),
 )
 
 
@@ -536,57 +560,43 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
     async def _extract_price(self, page: PageLike, quantity_liters: int) -> float | None:
         """Extract price per litre from the page."""
         try:
-            # Get page content
-            content = await page.content()
-            
-            # Every pattern is anchored to a per-litre unit or to a two-word
-            # label. There used to be a bare `price.*?£?(\d+\.\d{2})` and a
-            # `total.*?…` beside it, and those match the *delivery total*: on
-            # `£1,195.70` the comma is simply skipped, `\d+` starts at "195", and
-            # the capture normalises to £1.957/L and is then lifted 5% — a wrong
-            # price in the database, which the register's own note says this
-            # connector must not produce ("the inclusive 'You Pay' option totals
-            # … are no longer matched"). No price beats a fabricated one.
-            #
-            # A figure whose text says pence is converted as pence, not by
-            # magnitude. Two mistakes lived in one pattern here: the pence
-            # patterns shared `normalise_price_per_litre`, which reads anything
-            # under 100 as pounds — so an ordinary sub-£1/L kerosene quote
-            # ("95.50p/l") was stored as £95.50/L and lifted by VAT — and the
-            # integer-only `(\d+)p` pattern matched the fraction inside
-            # "95.5p/l", reading 5p as the price. The decimal is part of the
-            # figure, as it is for HomeFuels' "112.87 pence per litre".
-            patterns = (
-                (r'£?(\d+\.\d{2})\s*(?:per\s*)?litre', normalise_price_per_litre),
-                (r'(\d+(?:\.\d{1,2})?)\s*p(?:ence)?\s*/\s*l', pence_to_pounds),
-                (r'unit\s*price.*?£?(\d+\.\d{2})', normalise_price_per_litre),
-            )
+            price = self.parse_per_litre(await page.content())
+            if price is not None:
+                return price
 
-            for pattern, read in patterns:
-                match = re.search(pattern, content, re.IGNORECASE)
-                if match:
-                    price = read(match.group(1))
-                    if price is not None:
-                        return price
-
-            # Try to find price in specific elements
+            # The element scan runs only when the page-wide scan found nothing,
+            # and reads each candidate the same way — a price the element itself
+            # labels per-litre. See ``_PER_LITRE_PATTERNS``: a bare number here
+            # read a delivery total as a per-litre price.
             price_elements = await page.query_selector_all(
                 '.price, .total, .quote-price, [class*="price"], [id*="price"], '
                 '.order-summary [class*="amount"]'
             )
 
             for element in price_elements:
-                text = await element.text_content()
-                if text:
-                    match = re.search(r'(\d+\.\d{2})', text)
-                    if match:
-                        price = normalise_price_per_litre(match.group(1))
-                        if price is not None:
-                            return price
+                price = self.parse_per_litre(await element.text_content() or "")
+                if price is not None:
+                    return price
 
             return None
-            
+
         except Exception as e:  # noqa: BLE001 - an unreadable page is simply "no price"
             log.debug("price extraction failed: %s", e)
             return None
+
+    @staticmethod
+    def parse_per_litre(text: str) -> float | None:
+        """The first per-litre price this text states, ex-VAT, or None.
+
+        None is the honest answer for text that states no per-litre price:
+        a page may hold only a delivery total, and a figure taken out of one is a
+        fabricated price rather than a missing one.
+        """
+        for pattern, read in _PER_LITRE_PATTERNS:
+            match = re.search(pattern, text, re.IGNORECASE)
+            if match:
+                price = read(match.group(1))
+                if price is not None:
+                    return price
+        return None
     

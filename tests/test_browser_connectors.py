@@ -330,6 +330,39 @@ class BoilerJuiceConnectorTests(unittest.TestCase):
                 assert price_per_liter is not None
                 self.assertAlmostEqual(price_per_liter, round(ex_vat * 1.05, 4), places=4)
 
+    def test_the_element_scan_reads_only_a_labelled_per_litre_price(self) -> None:
+        """The fallback scan is not a licence to take any number it finds.
+
+        When the page-wide scan misses, the connector reads candidate `.price`
+        and `.total` elements — and it used to take the first ``\\d+\\.\\d{2}`` in
+        one, which is the delivery-total bug one layer down: "£1,195.70" starts
+        at "195" and reads £1.957/L, lifted to £2.0549/L, an ``ok`` quote built
+        from nothing. A pence figure in an element had the same fault as the
+        page scan ("95.50p/l" stored as £100.275/L). Each element is now read the
+        way the page is.
+        """
+        cases = {
+            "£1,195.70": None,
+            "95.50p/l": round(0.9550 * 1.05, 4),
+            "£0.85 per litre": round(0.85 * 1.05, 4),
+        }
+        for rendered, expected in cases.items():
+            with self.subTest(rendered=rendered):
+                page = FakeAsyncPage(
+                    content="<html>quotes below</html>",
+                    selector_all=[("price", [FakeElement(text=rendered)])],
+                )
+
+                result = _quote(self.connector, page)
+
+                price_per_liter = result.price_per_liter
+                if expected is None:
+                    self.assertIsNone(price_per_liter, "a delivery total is not a price per litre")
+                    self.assertEqual(result.status, "manual_action_required")
+                else:
+                    assert price_per_liter is not None
+                    self.assertAlmostEqual(price_per_liter, expected, places=4)
+
     def test_an_extraction_error_leaves_the_quote_for_manual_action(self) -> None:
         page = FakeAsyncPage(content="whatever")
 
