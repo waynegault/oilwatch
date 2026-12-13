@@ -8,6 +8,7 @@ a supplier connector's expectations.
 from __future__ import annotations
 
 import asyncio
+import os
 import unittest
 from contextlib import nullcontext
 from typing import Any
@@ -184,6 +185,26 @@ class BrowserConnectorBaseTests(unittest.TestCase):
 
         self.assertEqual(result.status, "error")
         self.assertIn("login failed", result.notes)
+
+    def test_the_password_lookup_names_this_box_interpreter(self) -> None:
+        """The command in the note has to run on the box that wrote it.
+
+        The app runs on two boxes and this note is written wherever it is
+        running, so a Windows-only ``.venv\\Scripts\\python`` fails on WSL as
+        "no such file" — which reads like a missing credential rather than a
+        wrong interpreter. The expected path comes from the platform the suite is
+        running on, not from the code under test.
+        """
+        windows_path = ".venv\\Scripts\\python"
+        posix_path = ".venv/bin/python"
+        expected, absent = (
+            (windows_path, posix_path) if os.name == "nt" else (posix_path, windows_path)
+        )
+
+        note = self.connector._build_registration_instructions(self.creds)
+
+        self.assertIn(expected, note)
+        self.assertNotIn(absent, note)
 
 
 if __name__ == "__main__":

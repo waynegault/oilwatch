@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -409,9 +410,17 @@ class BrowserConnector(BaseConnector, ABC):
         )
 
     def _credential_lookup_hint(self) -> str:
-        """The command that reads this supplier's stored password on demand."""
+        """The command that reads this supplier's stored password on demand.
+
+        The interpreter is this platform's, resolved the way the rest of the app
+        resolves it: ``.venv\\Scripts\\python`` exists only on Windows, and this
+        note is written on whichever box is running, so pasting the Windows path
+        on WSL fails with "no such file" — which reads like a missing credential
+        rather than a wrong interpreter.
+        """
+        interpreter = ".venv\\Scripts\\python" if os.name == "nt" else ".venv/bin/python"
         return (
-            f".venv\\Scripts\\python -c \"from oilwatch.credentials import "
+            f"{interpreter} -c \"from oilwatch.credentials import "
             f"get_supplier_credentials as g; print(g('{self.supplier_key}')['password'])\""
         )
     
