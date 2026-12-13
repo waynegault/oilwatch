@@ -280,6 +280,56 @@ class BoilerJuiceConnectorTests(unittest.TestCase):
         self.assertIsNone(result.price_per_liter, "a total is not a price per litre")
         self.assertEqual(result.status, "manual_action_required")
 
+    def test_a_pence_per_litre_below_a_pound_is_read_as_pence(self) -> None:
+        """The text says pence, so the figure is pence whatever its size.
+
+        Kerosene under £1.00/L is ordinary - the spreadsheet in this repo holds
+        71.3p/L from April 2024 - and the magnitude heuristic reads anything
+        under 100 as pounds: "95.50p/l" was stored as £95.50/L and lifted by VAT,
+        a hundredfold price that still looked like a price. The decimal is part
+        of the figure too: an integer-only pattern matched the "5" of "95.5p/l"
+        and read 5p as the price, which lifted to £5.25/L.
+        """
+        cases = {
+            "95.50p/l": 0.9550,
+            "95.5p/l": 0.9550,
+            "95p/l": 0.9500,
+        }
+        for rendered, ex_vat in cases.items():
+            with self.subTest(rendered=rendered):
+                page = JourneyPage(content=f"Heating oil today: {rendered}")
+
+                result = _quote(self.connector, page)
+
+                self.assertEqual(result.status, "ok")
+                price_per_liter = result.price_per_liter
+                assert price_per_liter is not None
+                # The stated basis: pence per litre ex-VAT, lifted by the
+                # domestic 5% to the stored basis.
+                self.assertAlmostEqual(price_per_liter, round(ex_vat * 1.05, 4), places=4)
+
+    def test_a_price_that_says_pounds_is_still_read_as_pounds(self) -> None:
+        """The pence conversion is for pence-declared text only.
+
+        "£1.02 per litre" and "102.50p/l" are the same price on this supplier's
+        site; neither may be read as the other, so the labelled pound pattern
+        keeps the value as written.
+        """
+        cases = {
+            "£1.02 per litre": 1.02,
+            "102.50p/l": 1.0250,
+        }
+        for rendered, ex_vat in cases.items():
+            with self.subTest(rendered=rendered):
+                page = JourneyPage(content=f"Heating oil today: {rendered}")
+
+                result = _quote(self.connector, page)
+
+                self.assertEqual(result.status, "ok")
+                price_per_liter = result.price_per_liter
+                assert price_per_liter is not None
+                self.assertAlmostEqual(price_per_liter, round(ex_vat * 1.05, 4), places=4)
+
     def test_an_extraction_error_leaves_the_quote_for_manual_action(self) -> None:
         page = FakeAsyncPage(content="whatever")
 

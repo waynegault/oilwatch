@@ -10,7 +10,11 @@ from oilwatch.connectors.protocols import PageLike
 from oilwatch.identity import load_contact
 from oilwatch.logging_setup import get_logger
 from oilwatch.models import QuoteResult
-from oilwatch.pricing import inclusive_price_and_total, normalise_price_per_litre
+from oilwatch.pricing import (
+    inclusive_price_and_total,
+    normalise_price_per_litre,
+    pence_to_pounds,
+)
 
 log = get_logger("connectors.boilerjuice")
 
@@ -543,17 +547,25 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
             # price in the database, which the register's own note says this
             # connector must not produce ("the inclusive 'You Pay' option totals
             # … are no longer matched"). No price beats a fabricated one.
-            patterns = [
-                r'£?(\d+\.\d{2})\s*(?:per\s*)?litre',
-                r'£?(\d+\.\d{2})\s*p(?:ence)?/l',
-                r'(\d+)p\s*/\s*l',
-                r'unit\s*price.*?£?(\d+\.\d{2})',
-            ]
-            
-            for pattern in patterns:
+            #
+            # A figure whose text says pence is converted as pence, not by
+            # magnitude. Two mistakes lived in one pattern here: the pence
+            # patterns shared `normalise_price_per_litre`, which reads anything
+            # under 100 as pounds — so an ordinary sub-£1/L kerosene quote
+            # ("95.50p/l") was stored as £95.50/L and lifted by VAT — and the
+            # integer-only `(\d+)p` pattern matched the fraction inside
+            # "95.5p/l", reading 5p as the price. The decimal is part of the
+            # figure, as it is for HomeFuels' "112.87 pence per litre".
+            patterns = (
+                (r'£?(\d+\.\d{2})\s*(?:per\s*)?litre', normalise_price_per_litre),
+                (r'(\d+(?:\.\d{1,2})?)\s*p(?:ence)?\s*/\s*l', pence_to_pounds),
+                (r'unit\s*price.*?£?(\d+\.\d{2})', normalise_price_per_litre),
+            )
+
+            for pattern, read in patterns:
                 match = re.search(pattern, content, re.IGNORECASE)
                 if match:
-                    price = normalise_price_per_litre(match.group(1))
+                    price = read(match.group(1))
                     if price is not None:
                         return price
 
