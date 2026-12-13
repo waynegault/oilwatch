@@ -158,7 +158,6 @@ class ComparisonShowsEffectivePriceTests(AppTestCase):
         self.assertIsNone(row["discount"])
         self.assertEqual(row["effective_price_per_liter"], 1.1144)
 
-
     def test_the_ranking_uses_the_effective_price(self) -> None:
         """A code can make the higher headline price the cheaper way to buy."""
         headline_cheap = self._supplier("CheapHeadline")

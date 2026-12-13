@@ -68,9 +68,7 @@ class SnapshotTests(unittest.TestCase):
             make_quote(2, "B", "2026-03-20T11:00:00", 0.74),
         ]
         result = AnalyticsService.latest_market_snapshot(quotes)
-        self.assertEqual(
-            result["cheapest_supplier"]["order_page"], "https://a.example.com/order"
-        )
+        self.assertEqual(result["cheapest_supplier"]["order_page"], "https://a.example.com/order")
 
         # And a winner without one reports None rather than dropping the key.
         result = AnalyticsService.latest_market_snapshot(
@@ -110,9 +108,7 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(result["benchmark"], {"name": "Fueltool", "price_per_liter": 0.5})
 
     def test_a_benchmark_alone_leaves_no_supplier_to_compare(self) -> None:
-        quotes = [
-            {**make_quote(3, "Fueltool", "2026-03-20T12:00:00", 0.50), "source": "fueltool"}
-        ]
+        quotes = [{**make_quote(3, "Fueltool", "2026-03-20T12:00:00", 0.50), "source": "fueltool"}]
 
         result = AnalyticsService.latest_market_snapshot(quotes)
 
@@ -248,9 +244,7 @@ class RecommendationTests(unittest.TestCase):
 
     def test_a_fall_is_reported_with_its_basis(self) -> None:
         quotes = []
-        for i, (name, before, after) in enumerate(
-            [("A", 0.72, 0.70), ("B", 0.76, 0.74)], start=1
-        ):
+        for i, (name, before, after) in enumerate([("A", 0.72, 0.70), ("B", 0.76, 0.74)], start=1):
             quotes.append(make_quote(i, name, "2026-03-20T10:00:00", before))
             quotes.append(make_quote(i, name, "2026-03-21T10:00:00", after))
         snapshot = AnalyticsService.latest_market_snapshot(quotes)
@@ -261,9 +255,7 @@ class RecommendationTests(unittest.TestCase):
 
     def test_a_rise_is_reported_with_its_basis(self) -> None:
         quotes = []
-        for i, (name, before, after) in enumerate(
-            [("A", 0.70, 0.72), ("B", 0.74, 0.76)], start=1
-        ):
+        for i, (name, before, after) in enumerate([("A", 0.70, 0.72), ("B", 0.74, 0.76)], start=1):
             quotes.append(make_quote(i, name, "2026-03-20T10:00:00", before))
             quotes.append(make_quote(i, name, "2026-03-21T10:00:00", after))
         snapshot = AnalyticsService.latest_market_snapshot(quotes)

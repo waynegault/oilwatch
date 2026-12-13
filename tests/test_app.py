@@ -29,11 +29,13 @@ class OilWatchAppTests(AppTestCase):
                     "website": "https://example.com",
                     "status": "active",
                     "connector_type": "manual",
-                    "connector_config": {}
+                    "connector_config": {},
                 }
             ],
         }
-        (self.root / "config" / "suppliers.json").write_text(json.dumps(overrides), encoding="utf-8")
+        (self.root / "config" / "suppliers.json").write_text(
+            json.dumps(overrides), encoding="utf-8"
+        )
         result = self.app.init()
         self.assertEqual(result["imported_overrides"], 1)
         suppliers = self.app.suppliers()
@@ -47,7 +49,7 @@ class OilWatchAppTests(AppTestCase):
                 "website": "https://a.example.com",
                 "status": "active",
                 "connector_type": "manual",
-                "connector_config": {}
+                "connector_config": {},
             }
         )
         self.app.db.upsert_supplier(
@@ -56,7 +58,7 @@ class OilWatchAppTests(AppTestCase):
                 "website": "https://b.example.com",
                 "status": "active",
                 "connector_type": "manual",
-                "connector_config": {}
+                "connector_config": {},
             }
         )
         suppliers = self.app.suppliers()
@@ -72,7 +74,7 @@ class OilWatchAppTests(AppTestCase):
                 "currency": "GBP",
                 "source": "test",
                 "notes": "",
-                "raw_payload": {}
+                "raw_payload": {},
             }
         )
         self.app.db.record_quote(
@@ -86,7 +88,7 @@ class OilWatchAppTests(AppTestCase):
                 "currency": "GBP",
                 "source": "test",
                 "notes": "",
-                "raw_payload": {}
+                "raw_payload": {},
             }
         )
         chart_path = Path(self.app.chart())
@@ -263,9 +265,10 @@ class QuoteFailureLoggingTests(AppTestCase):
         def boom(*_args, **_kwargs):
             raise RuntimeError("connector exploded")
 
-        with patch.object(self.app.quotes, "quote_supplier", side_effect=boom), self.assertLogs(
-            "oilwatch.service", level="WARNING"
-        ) as captured:
+        with (
+            patch.object(self.app.quotes, "quote_supplier", side_effect=boom),
+            self.assertLogs("oilwatch.service", level="WARNING") as captured,
+        ):
             results = self.app.quote_all()
 
         self.assertEqual(results[0]["status"], "error")

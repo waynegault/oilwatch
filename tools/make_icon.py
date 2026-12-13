@@ -74,7 +74,10 @@ def _vertical_gradient(height: int, top: tuple[int, int, int], bottom: tuple[int
         blend = y / max(1, height - 1)
         strip.putpixel(
             (0, y),
-            tuple(round(top[channel] + (bottom[channel] - top[channel]) * blend) for channel in range(3)),
+            tuple(
+                round(top[channel] + (bottom[channel] - top[channel]) * blend)
+                for channel in range(3)
+            ),
         )
     return strip.resize((MASTER, height), Image.Resampling.NEAREST)
 
@@ -92,9 +95,7 @@ def _frame() -> Image.Image:
     ImageDraw.Draw(tile).rounded_rectangle(
         (INSET, INSET, MASTER - INSET, MASTER - INSET), radius=TILE_RADIUS, fill=255
     )
-    icon.paste(
-        _vertical_gradient(MASTER, TILE_TOP, TILE_BOTTOM).convert("RGBA"), (0, 0), tile
-    )
+    icon.paste(_vertical_gradient(MASTER, TILE_TOP, TILE_BOTTOM).convert("RGBA"), (0, 0), tile)
 
     house = Image.new("L", (MASTER, MASTER), 0)
     drawn = ImageDraw.Draw(house)
@@ -117,7 +118,9 @@ def _frame() -> Image.Image:
 
 def build() -> None:
     ICON.parent.mkdir(parents=True, exist_ok=True)
-    _frame().resize((256, 256), Image.Resampling.LANCZOS).save(ICON, format="ICO", sizes=list(SIZES))
+    _frame().resize((256, 256), Image.Resampling.LANCZOS).save(
+        ICON, format="ICO", sizes=list(SIZES)
+    )
     print(f"wrote {ICON.relative_to(ROOT)}: {', '.join(f'{w}x{h}' for w, h in SIZES)}")
 
 

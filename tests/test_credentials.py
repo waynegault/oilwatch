@@ -75,7 +75,9 @@ class EncryptionAtRestTests(unittest.TestCase):
             json.dumps(
                 {
                     "email": "owner@example.com",
-                    "credentials": {"valueoils": {"email": "owner@example.com", "password": "plain"}},
+                    "credentials": {
+                        "valueoils": {"email": "owner@example.com", "password": "plain"}
+                    },
                 }
             ),
             encoding="utf-8",
@@ -93,7 +95,9 @@ class EncryptionAtRestTests(unittest.TestCase):
         upgrade already happens on any save — so this pins the upgrade itself,
         through the path that actually runs.
         """
-        self.path.write_text(json.dumps({"credentials": {"valueoils": {"password": "plain"}}}), encoding="utf-8")
+        self.path.write_text(
+            json.dumps({"credentials": {"valueoils": {"password": "plain"}}}), encoding="utf-8"
+        )
         manager = CredentialManager(self.path)
         self.assertFalse(manager.is_encrypted)
 
@@ -108,7 +112,9 @@ class EncryptionAtRestTests(unittest.TestCase):
     def test_undecryptable_blob_reports_instead_of_crashing(self) -> None:
         """A file from another machine or Windows account must not crash the CLI."""
         blob = base64.b64encode(b"not-a-fake-blob").decode("ascii")
-        self.path.write_text(json.dumps({ENVELOPE_KEY: ENVELOPE_FORMAT, "blob": blob}), encoding="utf-8")
+        self.path.write_text(
+            json.dumps({ENVELOPE_KEY: ENVELOPE_FORMAT, "blob": blob}), encoding="utf-8"
+        )
 
         manager = CredentialManager(self.path)
         self.assertIsNotNone(manager.load_error)
@@ -218,7 +224,7 @@ class DpapiWalkTests(unittest.TestCase):
 
         self.assertEqual(secretstore.protect(secret), b"encrypted-for-this-user")
 
-        (function, args), = self.crypt32.calls
+        ((function, args),) = self.crypt32.calls
         self.assertEqual(function, "CryptProtectData")
         self.assertEqual(args[-2], secretstore.CRYPTPROTECT_UI_FORBIDDEN)
         passed = ctypes.string_at(args[0]._obj.pbData, args[0]._obj.cbData)

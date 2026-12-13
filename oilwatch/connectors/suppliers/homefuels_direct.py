@@ -22,15 +22,15 @@ from oilwatch.pricing import (
 class HomeFuelsDirectConnector(BaseConnector):
     """
     HomeFuels Direct connector.
-    
+
     This supplier displays live prices on their website:
     - UK Average: ~132 pence/litre (for orders over 900 litres)
     - Shows prices for 500L and 900L tiers
     - Requires postcode for accurate pricing
-    
+
     Quote mechanism: Scrape live price from homepage or price page
     """
-    
+
     def __init__(self) -> None:
         # Shared client: timeouts, browser headers and transport-level retries
         # (see oilwatch/http.py, which also owns the default User-Agent).
@@ -42,8 +42,10 @@ class HomeFuelsDirectConnector(BaseConnector):
         )
         self.base_url = "https://homefuelsdirect.co.uk"
         self.price_url = "https://homefuelsdirect.co.uk/home/heating-oil-prices"
-        self.aberdeenshire_url = "https://homefuelsdirect.co.uk/home/heating-oil-prices/aberdeenshire"
-    
+        self.aberdeenshire_url = (
+            "https://homefuelsdirect.co.uk/home/heating-oil-prices/aberdeenshire"
+        )
+
     def quote(
         self,
         supplier: dict[str, Any],
@@ -52,12 +54,12 @@ class HomeFuelsDirectConnector(BaseConnector):
     ) -> QuoteResult:
         """
         Get a quote from HomeFuels Direct.
-        
+
         Strategy: Fetch the price page and extract current UK average pricing.
         HomeFuels shows live prices updated throughout the day.
         """
         postcode = context.get("postcode", "")
-        
+
         try:
             ex_vat_price, source_url = self._get_live_price()
 
@@ -117,7 +119,7 @@ class HomeFuelsDirectConnector(BaseConnector):
                 source="homefuels_direct_auto",
                 notes=f"Error fetching quote: {e!s}",
             )
-    
+
     def _get_live_price(self) -> tuple[float | None, str]:
         """Attempt to scrape the current ex-VAT price in GBP per litre.
 
@@ -166,4 +168,3 @@ class HomeFuelsDirectConnector(BaseConnector):
             raise transport_error
 
         return None, self.price_url
-    

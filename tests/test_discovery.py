@@ -48,15 +48,20 @@ def _service(**overrides: Any) -> DiscoveryService:
 class UrlAndNameTests(unittest.TestCase):
     def test_unwraps_a_duckduckgo_redirect(self) -> None:
         url = "https://duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.co.uk%2Fprice"
-        self.assertEqual(DiscoveryService._unwrap_duckduckgo_url(url), "https://example.co.uk/price")
+        self.assertEqual(
+            DiscoveryService._unwrap_duckduckgo_url(url), "https://example.co.uk/price"
+        )
 
     def test_plain_url_is_unchanged(self) -> None:
         self.assertEqual(
-            DiscoveryService._unwrap_duckduckgo_url("https://example.co.uk/"), "https://example.co.uk/"
+            DiscoveryService._unwrap_duckduckgo_url("https://example.co.uk/"),
+            "https://example.co.uk/",
         )
 
     def test_redirect_without_a_target_is_empty(self) -> None:
-        self.assertEqual(DiscoveryService._unwrap_duckduckgo_url("https://duckduckgo.com/l/?uddg="), "")
+        self.assertEqual(
+            DiscoveryService._unwrap_duckduckgo_url("https://duckduckgo.com/l/?uddg="), ""
+        )
 
     def test_an_escaped_character_in_the_target_survives_whole(self) -> None:
         """Decoded once, not twice.
@@ -74,7 +79,9 @@ class UrlAndNameTests(unittest.TestCase):
 
     def test_name_prefers_the_non_generic_part(self) -> None:
         self.assertEqual(
-            DiscoveryService._supplier_name_from_title("Heating Oil Prices | Turriff Fuels", "x.co.uk"),
+            DiscoveryService._supplier_name_from_title(
+                "Heating Oil Prices | Turriff Fuels", "x.co.uk"
+            ),
             "Turriff Fuels",
         )
 
@@ -102,7 +109,9 @@ class FieldExtractionTests(unittest.TestCase):
         self.assertIsNone(DiscoveryService._extract_email("no contact details"))
 
     def test_phone_number(self) -> None:
-        self.assertEqual(DiscoveryService._extract_phone("Call us on 01224 877575 today"), "01224 877575")
+        self.assertEqual(
+            DiscoveryService._extract_phone("Call us on 01224 877575 today"), "01224 877575"
+        )
 
     def test_address_includes_the_postcode(self) -> None:
         text = "Example Fuels, Inverurie, Aberdeenshire AB51 3AB, Scotland"
@@ -113,12 +122,17 @@ class FieldExtractionTests(unittest.TestCase):
 
 class LocalHintTests(unittest.TestCase):
     def test_local_when_a_hint_appears(self) -> None:
-        candidate = SupplierCandidate(name="X Fuels", website="https://x.co.uk", query="heating oil aberdeen")
+        candidate = SupplierCandidate(
+            name="X Fuels", website="https://x.co.uk", query="heating oil aberdeen"
+        )
         self.assertTrue(DiscoveryService._appears_local(candidate))
 
     def test_not_local_without_a_hint(self) -> None:
         candidate = SupplierCandidate(
-            name="Yorkshire Fuels", website="https://x.co.uk", query="heating oil", title="Yorkshire Fuels"
+            name="Yorkshire Fuels",
+            website="https://x.co.uk",
+            query="heating oil",
+            title="Yorkshire Fuels",
         )
         self.assertFalse(DiscoveryService._appears_local(candidate))
 
@@ -141,7 +155,9 @@ class HomeCoordinatesTests(unittest.TestCase):
         self.assertEqual(service.home_coordinates(), (55.0, -3.0))
 
     def test_raises_when_the_home_cannot_be_geocoded(self) -> None:
-        service = DiscoveryService(_settings(home=HomeConfig(label="Nowhere")), FakeGeo(coordinates=None))
+        service = DiscoveryService(
+            _settings(home=HomeConfig(label="Nowhere")), FakeGeo(coordinates=None)
+        )
         with self.assertRaises(RuntimeError):
             service.home_coordinates()
 

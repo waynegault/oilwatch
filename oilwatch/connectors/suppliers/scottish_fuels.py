@@ -11,13 +11,13 @@ from oilwatch.models import QuoteResult
 class ScottishFuelsConnector(BaseConnector):
     """
     Scottish Fuels connector.
-    
+
     This supplier requires online account registration to access
     the quote generator. No instant pricing without login.
-    
+
     Quote mechanism: Account required for online quote generator
     """
-    
+
     def __init__(self) -> None:
         # Manual contact only: there is no price page to fetch, so no HTTP client
         # is built. An unused one here would just leak a connection pool, since
@@ -28,7 +28,7 @@ class ScottishFuelsConnector(BaseConnector):
         self.local_phone = "01224 213 132"
         self.email = "info@scottishfuels.co.uk"
         self.account_required = True
-    
+
     def quote(
         self,
         supplier: dict[str, Any],
@@ -37,12 +37,12 @@ class ScottishFuelsConnector(BaseConnector):
     ) -> QuoteResult:
         """
         Get a quote from Scottish Fuels.
-        
+
         Strategy: Provide structured contact information.
         Online quote generator requires account registration.
         """
         postcode = context.get("postcode", "")
-        
+
         return QuoteResult(
             supplier_id=int(supplier["id"]),
             supplier_name=supplier["name"],
@@ -61,7 +61,7 @@ class ScottishFuelsConnector(BaseConnector):
                 "account_required": self.account_required,
             },
         )
-    
+
     def _build_quote_instructions(self, quantity_liters: int, postcode: str) -> str:
         """Build detailed instructions for obtaining a quote."""
         return (
@@ -84,4 +84,3 @@ class ScottishFuelsConnector(BaseConnector):
             f"- Carbon offset option available\n"
             f"- Order tracking available online"
         )
-    

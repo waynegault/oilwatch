@@ -130,7 +130,15 @@ class FuelsoftConnector(SyncBrowserConnector):
         except Exception as exc:  # noqa: BLE001 - a browser control that is absent is the normal case
             log.debug("cookie dialog escape failed: %s", exc)
 
-    def _fill_form(self, page, postcode: str, address_line1: str, email: str, quantity_liters: int, product_value: str) -> None:
+    def _fill_form(
+        self,
+        page,
+        postcode: str,
+        address_line1: str,
+        email: str,
+        quantity_liters: int,
+        product_value: str,
+    ) -> None:
         # Reveal the manual address fields.
         try:
             if page.query_selector("#btnEnterAddressManually"):
@@ -139,7 +147,11 @@ class FuelsoftConnector(SyncBrowserConnector):
         except Exception as exc:  # noqa: BLE001 - a browser control that is absent is the normal case
             log.debug("could not reveal manual address fields: %s", exc)
 
-        for selector, value in (("#txtPostcode", postcode), ("#txtDelAdd1", address_line1), ("#txtEmail", email)):
+        for selector, value in (
+            ("#txtPostcode", postcode),
+            ("#txtDelAdd1", address_line1),
+            ("#txtEmail", email),
+        ):
             if not value:
                 continue
             try:

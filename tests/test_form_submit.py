@@ -195,9 +195,7 @@ class RequestsFromTests(unittest.TestCase):
     """
 
     def test_a_form_entry_becomes_a_key_to_submit(self) -> None:
-        keys = requests_from(
-            [{"name": "Gleaner Oils", "quote_request": {"form": "gleaner_oils"}}]
-        )
+        keys = requests_from([{"name": "Gleaner Oils", "quote_request": {"form": "gleaner_oils"}}])
         self.assertEqual(keys, ["gleaner_oils"])
 
     def test_a_supplier_with_no_form_is_not_work_for_this_path(self) -> None:

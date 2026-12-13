@@ -179,7 +179,7 @@ def parse_discounts(text: str, *, received_at: datetime | None = None) -> list[D
     offers: list[DiscountOffer] = []
     for index, amount in enumerate(matches):
         window_end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        window = text[amount.start():window_end]
+        window = text[amount.start() : window_end]
         try:
             amount_gbp = float(amount.group("amount"))
         except ValueError:
@@ -228,7 +228,9 @@ def best_discount_for(
     now: datetime | None = None,
 ) -> DiscountOffer | None:
     """The largest unexpired discount that covers ``litres``, if any."""
-    applicable = [offer for offer in offers if offer.applies_to(litres) and not offer.is_expired(now=now)]
+    applicable = [
+        offer for offer in offers if offer.applies_to(litres) and not offer.is_expired(now=now)
+    ]
     if not applicable:
         return None
     return max(applicable, key=lambda offer: offer.amount_gbp)

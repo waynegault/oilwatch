@@ -339,8 +339,7 @@ class GraphEmailMonitor:
         )
         if response.status_code != 202:
             raise RuntimeError(
-                f"Graph did not accept the message ({response.status_code}): "
-                f"{response.text[:200]}"
+                f"Graph did not accept the message ({response.status_code}): {response.text[:200]}"
             )
 
     def run(self, app: Any) -> list[dict[str, Any]]:
@@ -566,9 +565,7 @@ class GraphEmailMonitor:
         return record
 
     @staticmethod
-    def _reads_like_fuel_mail(
-        app: Any, domain: str, body: str, received: datetime
-    ) -> bool:
+    def _reads_like_fuel_mail(app: Any, domain: str, body: str, received: datetime) -> bool:
         """Whether an unrecognised sender's mail reads like a fuel quote.
 
         The price parser is tried first because it is free and exact. It is also

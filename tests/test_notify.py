@@ -69,7 +69,10 @@ class NotifyErrorsTests(unittest.TestCase):
     def test_summarises_and_truncates_the_supplier_list(self) -> None:
         sent = {}
 
-        with patch("oilwatch.notify.notify", side_effect=lambda t, m: sent.update(title=t, message=m) or True):
+        with patch(
+            "oilwatch.notify.notify",
+            side_effect=lambda t, m: sent.update(title=t, message=m) or True,
+        ):
             notify.notify_errors(["A", "B", "C", "D", "E"])
 
         self.assertEqual(sent["title"], "OilWatch quote collection")
@@ -103,7 +106,9 @@ class ServiceIntegrationTests(unittest.TestCase):
             # and no change to announce - what is under test here is the failure
             # toast.
             cheapest=lambda: {},
-            settings=SimpleNamespace(quote_quantity_liters=1000, currency="GBP", quote_max_workers=4),
+            settings=SimpleNamespace(
+                quote_quantity_liters=1000, currency="GBP", quote_max_workers=4
+            ),
         )
         app.quotes = SimpleNamespace(quote_supplier=self._quote)
         # One cast, at the boundary: the namespace above stands in for an app.
@@ -141,8 +146,9 @@ class ServiceIntegrationTests(unittest.TestCase):
 
     def test_toast_is_raised_only_for_the_failing_supplier(self) -> None:
         app = self._app()
-        with patch("oilwatch.notify.notify", return_value=True) as toast, self.assertLogs(
-            "oilwatch.service", level="WARNING"
+        with (
+            patch("oilwatch.notify.notify", return_value=True) as toast,
+            self.assertLogs("oilwatch.service", level="WARNING"),
         ):
             results = app.quote_all()
 

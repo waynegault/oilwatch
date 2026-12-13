@@ -184,7 +184,11 @@ def submit_request(
 ) -> dict[str, Any]:
     """Fill and submit one supplier's enquiry form. Returns a status dict."""
     if supplier_key not in SUPPLIER_FORMS:
-        return {"supplier": supplier_key, "status": "unknown", "message": f"No form configured for {supplier_key}"}
+        return {
+            "supplier": supplier_key,
+            "status": "unknown",
+            "message": f"No form configured for {supplier_key}",
+        }
 
     form = SUPPLIER_FORMS[supplier_key]
     fields = form["fields"]
@@ -229,7 +233,11 @@ def submit_request(
                 el.send_keys(value)
             time.sleep(0.3)
         except Exception as exc:  # noqa: BLE001 - a field that will not take is reported as an error result
-            return {"supplier": supplier_key, "status": "error", "message": f"field {semantic} ({field_name}): {exc}"}
+            return {
+                "supplier": supplier_key,
+                "status": "error",
+                "message": f"field {semantic} ({field_name}): {exc}",
+            }
 
     # submit
     try:
@@ -268,7 +276,11 @@ def submit_request(
             ),
         }
 
-    return {"supplier": supplier_key, "status": "submitted", "message": "Form submitted; awaiting email reply."}
+    return {
+        "supplier": supplier_key,
+        "status": "submitted",
+        "message": "Form submitted; awaiting email reply.",
+    }
 
 
 def submit_all(

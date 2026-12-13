@@ -102,9 +102,7 @@ class SupplierApiDiscoveryTests(unittest.TestCase):
         with patch("oilwatch.cli_handlers.discover_supplier_api", discover):
             run_cli(["api-discover", "--supplier-id", "7"], app)
 
-        self.assertEqual(
-            discover.call_args.args[1], "api_discovery_www.rix.co.uk_quote.json"
-        )
+        self.assertEqual(discover.call_args.args[1], "api_discovery_www.rix.co.uk_quote.json")
 
     def test_an_explicit_url_wins_over_the_supplier_row(self) -> None:
         app = MagicMock()
@@ -112,9 +110,7 @@ class SupplierApiDiscoveryTests(unittest.TestCase):
         discover = AsyncMock(return_value={})
 
         with patch("oilwatch.cli_handlers.discover_supplier_api", discover):
-            run_cli(
-                ["api-discover", "--url", "https://example.co.uk", "--supplier-id", "7"], app
-            )
+            run_cli(["api-discover", "--url", "https://example.co.uk", "--supplier-id", "7"], app)
 
         self.assertEqual(discover.call_args.args[0], "https://example.co.uk")
 

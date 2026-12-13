@@ -100,9 +100,7 @@ class Settings(_StrictConfigModel):
     fuel_mail_min_probability: float = Field(default=0.8, ge=0.0, le=1.0)
     scheduler: SchedulerConfig = Field(default_factory=SchedulerConfig)
 
-    @field_validator(
-        "database_path", "chart_path", "time_series_chart_path", mode="before"
-    )
+    @field_validator("database_path", "chart_path", "time_series_chart_path", mode="before")
     @classmethod
     def resolve_paths(cls, value: object, info: ValidationInfo) -> object:
         if not isinstance(value, str):
@@ -179,9 +177,7 @@ def load_settings(root: Path | None = None) -> Settings:
     if not isinstance(data, dict):
         raise ValueError(f"{settings_path} must contain a JSON object")
     if "excluded_domains" in data:
-        raise ValueError(
-            f"{settings_path}: excluded_domains belongs in config/suppliers.json"
-        )
+        raise ValueError(f"{settings_path}: excluded_domains belongs in config/suppliers.json")
     registry = load_supplier_registry(base)
     data["time_series_chart_path"] = data.get(
         "time_series_chart_path", "data/oilwatch-time-series.png"
@@ -231,8 +227,6 @@ def load_supplier_registry(root: Path | None = None) -> dict[str, Any]:
     except ValidationError as exc:
         raise ValueError(f"Invalid supplier registry in {path}: {exc}") from exc
     return {
-        "suppliers": [
-            supplier.model_dump(exclude_unset=True) for supplier in registry.suppliers
-        ],
+        "suppliers": [supplier.model_dump(exclude_unset=True) for supplier in registry.suppliers],
         "excluded_domains": registry.excluded_domains,
     }

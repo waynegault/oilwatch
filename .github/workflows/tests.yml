@@ -33,5 +33,11 @@ jobs:
       - name: Lint
         run: python -m ruff check .
 
+      - name: Format
+        # Separate from Lint: one owns rules, the other owns layout, and ruff
+        # only checks the second when asked. It covers the Python fences in
+        # Markdown too, so a documentation example is formatted like code.
+        run: python -m ruff format --check .
+
       - name: Type check
         run: python -m pyright

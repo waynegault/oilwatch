@@ -97,7 +97,9 @@ class EntryPointTests(unittest.TestCase):
 
         with (
             patch("oilwatch.auto_register.load_contact", return_value=contact),
-            patch("oilwatch.auto_register.AccountRegistrar", return_value=registrar) as registrar_cls,
+            patch(
+                "oilwatch.auto_register.AccountRegistrar", return_value=registrar
+            ) as registrar_cls,
         ):
             results = asyncio.run(register_all())
 

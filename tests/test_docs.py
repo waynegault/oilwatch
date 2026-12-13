@@ -93,9 +93,7 @@ def _discovered_tests(tests_dir: Path | None = None, top_level: Path | None = No
     report a count when a module failed to import, so the red names the cause.
     """
     loader = unittest.TestLoader()
-    suite = loader.discover(
-        str(tests_dir or ROOT / "tests"), top_level_dir=str(top_level or ROOT)
-    )
+    suite = loader.discover(str(tests_dir or ROOT / "tests"), top_level_dir=str(top_level or ROOT))
     if loader.errors:
         # typeshed declares ``TestLoader.errors`` as ``list[type[BaseException]]``,
         # but CPython appends the formatted message string. ``str()`` states what is

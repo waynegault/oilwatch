@@ -87,7 +87,9 @@ class LoginTests(unittest.TestCase):
 class FallbackTests(unittest.TestCase):
     def _fallback(self, connector, client):
         with patch("httpx.AsyncClient", return_value=client):
-            return asyncio.run(connector._fallback_to_http(SUPPLIER, 1000, {"postcode": "AB00 0AA"}))
+            return asyncio.run(
+                connector._fallback_to_http(SUPPLIER, 1000, {"postcode": "AB00 0AA"})
+            )
 
     def test_valueoils_fallback_reads_the_900l_total(self) -> None:
         client = FakeAsyncClient(VALUEOILS_REGIONAL)
@@ -105,7 +107,9 @@ class FallbackTests(unittest.TestCase):
         self.assertEqual(client.urls, [ValueOilsBrowserConnector().quote_url])
 
     def test_valueoils_fallback_without_a_price_needs_manual_action(self) -> None:
-        result = self._fallback(ValueOilsBrowserConnector(), FakeAsyncClient("<html>nothing</html>"))
+        result = self._fallback(
+            ValueOilsBrowserConnector(), FakeAsyncClient("<html>nothing</html>")
+        )
         self.assertEqual(result.status, "manual_action_required")
         self.assertIn("Could not extract the standard-delivery total", result.notes)
 
@@ -133,7 +137,9 @@ class FallbackTests(unittest.TestCase):
         self.assertAlmostEqual(price_per_liter, 1.1851, places=4)
 
     def test_homefuels_reads_the_pence_average_from_the_fallback_page(self) -> None:
-        result = self._fallback(HomeFuelsDirectBrowserConnector(), FakeAsyncClient("UK Average 138 pence"))
+        result = self._fallback(
+            HomeFuelsDirectBrowserConnector(), FakeAsyncClient("UK Average 138 pence")
+        )
 
         self.assertEqual(result.status, "ok")
         self.assertEqual(result.source, "homefuels_direct_http_fallback")
@@ -147,7 +153,9 @@ class FallbackTests(unittest.TestCase):
         self.assertAlmostEqual(total_price, 1449.0, places=2)
 
     def test_homefuels_fallback_without_a_price_needs_manual_action(self) -> None:
-        result = self._fallback(HomeFuelsDirectBrowserConnector(), FakeAsyncClient("<html>nothing</html>"))
+        result = self._fallback(
+            HomeFuelsDirectBrowserConnector(), FakeAsyncClient("<html>nothing</html>")
+        )
         self.assertEqual(result.status, "manual_action_required")
         self.assertIn("Could not extract automated price", result.notes)
 

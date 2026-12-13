@@ -166,9 +166,7 @@ class DatabaseTests(unittest.TestCase):
         )
 
         # Unbounded, the 2007 row is the cheapest thing in the database.
-        self.assertEqual(
-            [q["supplier_name"] for q in self.db.latest_quotes()], ["Stale", "Fresh"]
-        )
+        self.assertEqual([q["supplier_name"] for q in self.db.latest_quotes()], ["Stale", "Fresh"])
 
         # With a recency window, the stale supplier drops out entirely.
         windowed = self.db.latest_quotes(max_age_days=30)
@@ -306,7 +304,9 @@ class DatabaseTests(unittest.TestCase):
 
         self.db.mark_missing_suppliers_inactive(["https://found.example.com"])
 
-        by_website = {s["website"]: s["status"] for s in self.db.list_suppliers(include_inactive=True)}
+        by_website = {
+            s["website"]: s["status"] for s in self.db.list_suppliers(include_inactive=True)
+        }
         self.assertEqual(by_website["https://www.gleaner.co.uk/"], "active")
         self.assertEqual(by_website["https://found.example.com"], "active")
 
@@ -318,7 +318,9 @@ class DatabaseTests(unittest.TestCase):
 
         self.db.mark_missing_suppliers_inactive([])
 
-        by_website = {s["website"]: s["status"] for s in self.db.list_suppliers(include_inactive=True)}
+        by_website = {
+            s["website"]: s["status"] for s in self.db.list_suppliers(include_inactive=True)
+        }
         self.assertEqual(by_website["https://register.example.com"], "active")
         self.assertEqual(by_website["https://search.example.com"], "inactive")
 
@@ -409,7 +411,9 @@ class DuplicateObservationTests(unittest.TestCase):
 
     def test_a_different_timestamp_is_a_new_quote(self) -> None:
         self.db.record_quote(self._quote())
-        self.assertFalse(self.db.quote_already_recorded(self._quote(observed_at="2026-09-10T10:22:18")))
+        self.assertFalse(
+            self.db.quote_already_recorded(self._quote(observed_at="2026-09-10T10:22:18"))
+        )
 
     def test_the_same_price_from_the_web_is_a_separate_observation(self) -> None:
         self.db.record_quote(self._quote())
@@ -430,10 +434,22 @@ class DuplicateObservationTests(unittest.TestCase):
 
     def test_a_discount_for_a_different_band_is_stored(self) -> None:
         self.db.record_discount(
-            {"supplier_id": self.supplier_id, "code": "X1", "amount_gbp": 10.0, "min_litres": 500, "max_litres": 999}
+            {
+                "supplier_id": self.supplier_id,
+                "code": "X1",
+                "amount_gbp": 10.0,
+                "min_litres": 500,
+                "max_litres": 999,
+            }
         )
         self.db.record_discount(
-            {"supplier_id": self.supplier_id, "code": "X1", "amount_gbp": 10.0, "min_litres": 1000, "max_litres": 1999}
+            {
+                "supplier_id": self.supplier_id,
+                "code": "X1",
+                "amount_gbp": 10.0,
+                "min_litres": 1000,
+                "max_litres": 1999,
+            }
         )
         self.assertEqual(len(self.db.active_discounts()), 2)
 
@@ -839,9 +855,7 @@ class EmailedCopyTests(unittest.TestCase):
         """A genuine reply must still be stored, so the window stays a minute."""
         self.db.record_quote(self._read("2026-09-24T14:40:32.626682", 1.3267))
 
-        self.assertFalse(
-            self.db.copies_a_recent_read(self._copy_of("2026-09-24T14:50:32", 1.2900))
-        )
+        self.assertFalse(self.db.copies_a_recent_read(self._copy_of("2026-09-24T14:50:32", 1.2900)))
 
     def test_a_read_is_never_a_copy_of_a_read(self) -> None:
         self.db.record_quote(self._read("2026-09-24T14:40:32.626682", 1.3267))
@@ -903,9 +917,7 @@ class EmailedCopyTests(unittest.TestCase):
         now = utcnow_naive()
         read_at = now - timedelta(days=2)
         self.db.record_quote(self._read(read_at.isoformat(), 1.3267))
-        self.db.record_quote(
-            self._copy_of((read_at + timedelta(seconds=2)).isoformat(), 1.3057)
-        )
+        self.db.record_quote(self._copy_of((read_at + timedelta(seconds=2)).isoformat(), 1.3057))
 
         stale = self.db.stale_quotes(max_age_days=1)
 
@@ -916,9 +928,7 @@ class EmailedCopyTests(unittest.TestCase):
         now = utcnow_naive()
         read_at = now - timedelta(hours=2)
         self.db.record_quote(self._read(read_at.isoformat(), 1.3267))
-        self.db.record_quote(
-            self._copy_of((read_at + timedelta(seconds=2)).isoformat(), 1.3057)
-        )
+        self.db.record_quote(self._copy_of((read_at + timedelta(seconds=2)).isoformat(), 1.3057))
         self.db.record_quote(
             {
                 "supplier_id": self.supplier_id,

@@ -14,7 +14,9 @@ from oilwatch.connectors.price_page import PricePageConnector
 from oilwatch.models import QUOTE_REASONS
 
 
-def fake_response(text: str, url: str = "https://example.com/prices", status_code: int = 200) -> Mock:
+def fake_response(
+    text: str, url: str = "https://example.com/prices", status_code: int = 200
+) -> Mock:
     response = Mock()
     response.text = text
     response.url = url
@@ -25,7 +27,13 @@ def fake_response(text: str, url: str = "https://example.com/prices", status_cod
 
 class ManualConnectorTests(unittest.TestCase):
     def test_quote_requires_manual_action(self) -> None:
-        supplier = {"id": 1, "name": "A", "phone": "01224 123456", "email": None, "website": "https://a.example.com"}
+        supplier = {
+            "id": 1,
+            "name": "A",
+            "phone": "01224 123456",
+            "email": None,
+            "website": "https://a.example.com",
+        }
         result = ManualConnector().quote(supplier, 1000, {})
         self.assertEqual(result.status, "manual_action_required")
         # The number on the record is contact data, not a route the note offers:
@@ -55,7 +63,12 @@ class ManualConnectorTests(unittest.TestCase):
         self.assertIn("https://b.example.com/get-a-quote/", result.notes)
 
     def test_a_supplier_with_no_quote_page_still_says_so(self) -> None:
-        supplier = {"id": 3, "name": "C", "phone": "01224 123456", "website": "https://c.example.com"}
+        supplier = {
+            "id": 3,
+            "name": "C",
+            "phone": "01224 123456",
+            "website": "https://c.example.com",
+        }
         result = ManualConnector().quote(supplier, 1000, {})
         self.assertEqual(result.reason, "no_quote_page")
         # No order page to name, so the note must not imply one.
@@ -121,7 +134,9 @@ class PricePageConnectorTests(unittest.TestCase):
         # through oilwatch.http, so patching a name on the connector mocks
         # nothing.
         with patch("oilwatch.http.httpx.Client") as Client:
-            Client.return_value.get.return_value = fake_response("Kerosene 155.80p/L delivered today")
+            Client.return_value.get.return_value = fake_response(
+                "Kerosene 155.80p/L delivered today"
+            )
             result = PricePageConnector().quote(self.supplier, 1000, {})
         self.assertEqual(result.status, "ok")
         self.assertEqual(result.price_per_liter, 1.558)
@@ -130,7 +145,9 @@ class PricePageConnectorTests(unittest.TestCase):
     def test_quote_applies_vat_when_configured(self) -> None:
         self.supplier["connector_config"]["vat_rate"] = 0.05
         with patch("oilwatch.http.httpx.Client") as Client:
-            Client.return_value.get.return_value = fake_response("Kerosene 155.80p/L delivered today")
+            Client.return_value.get.return_value = fake_response(
+                "Kerosene 155.80p/L delivered today"
+            )
             result = PricePageConnector().quote(self.supplier, 1000, {})
         self.assertEqual(result.price_per_liter, 1.6359)
         self.assertEqual(result.total_price, 1635.9)
@@ -192,7 +209,10 @@ class HTTPFormConnectorTests(unittest.TestCase):
         }
 
     def _supplier(self, **config) -> dict:
-        return {**self.supplier, "connector_config": {**self.supplier["connector_config"], **config}}
+        return {
+            **self.supplier,
+            "connector_config": {**self.supplier["connector_config"], **config},
+        }
 
     def test_quote_via_form(self) -> None:
         with patch("oilwatch.connectors.http_form.httpx.Client") as Client:
@@ -272,6 +292,7 @@ class HTTPFormConnectorTests(unittest.TestCase):
 
         data = Client.return_value.request.call_args.kwargs["data"]
         self.assertEqual(data, {"postcode": "AB00 0AA", "litres": "1000", "fixed": 1000})
+
 
 if __name__ == "__main__":
     unittest.main()

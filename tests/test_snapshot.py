@@ -113,7 +113,9 @@ class CommittedExportDriftTests(unittest.TestCase):
 
         self.assertIn("BEHIND", lines[0])
         self.assertTrue(any("behind by 1 row(s)" in line for line in lines), lines)
-        self.assertTrue(any("quotes: 0 committed, 1 would be written" in line for line in lines), lines)
+        self.assertTrue(
+            any("quotes: 0 committed, 1 would be written" in line for line in lines), lines
+        )
 
     def test_re_applying_the_register_is_not_drift(self) -> None:
         """`init` moves a last-seen timestamp on every row, and that is not data.

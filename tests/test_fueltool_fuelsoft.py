@@ -97,8 +97,16 @@ class ScottishFuelsParsePplTests(unittest.TestCase):
         self.assertIsNone(ScottishFuelsBrowserConnector.parse_ppl("no price here"))
 
     def test_is_logged_in(self) -> None:
-        self.assertTrue(ScottishFuelsBrowserConnector.is_logged_in("Welcome ... Logout (owner@example.com) ... Your latest quote"))
-        self.assertFalse(ScottishFuelsBrowserConnector.is_logged_in("CUSTOMER LOGIN Sign In Email or account number"))
+        self.assertTrue(
+            ScottishFuelsBrowserConnector.is_logged_in(
+                "Welcome ... Logout (owner@example.com) ... Your latest quote"
+            )
+        )
+        self.assertFalse(
+            ScottishFuelsBrowserConnector.is_logged_in(
+                "CUSTOMER LOGIN Sign In Email or account number"
+            )
+        )
 
 
 class HighlandParseOffersTests(unittest.TestCase):
@@ -113,7 +121,11 @@ class HighlandParseOffersTests(unittest.TestCase):
         self.assertEqual(HighlandFuelsConnector.parse_offers_response(xml), (1.1466, 1146.6))
 
     def test_no_offer_returns_none(self) -> None:
-        self.assertIsNone(HighlandFuelsConnector.parse_offers_response("<Response><ResultStatus>0</ResultStatus></Response>"))
+        self.assertIsNone(
+            HighlandFuelsConnector.parse_offers_response(
+                "<Response><ResultStatus>0</ResultStatus></Response>"
+            )
+        )
 
     def test_uses_the_standard_offer_not_an_express_one(self) -> None:
         xml = (

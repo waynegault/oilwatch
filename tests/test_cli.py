@@ -82,9 +82,7 @@ class ParserTests(unittest.TestCase):
 class DispatchTests(unittest.TestCase):
     def setUp(self) -> None:
         app = MagicMock()
-        app.settings.login_urls = {
-            "scottish_fuels": "https://scottishfuels.example/login"
-        }
+        app.settings.login_urls = {"scottish_fuels": "https://scottishfuels.example/login"}
         patcher = patch("oilwatch.cli.OilWatchApp", return_value=app)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -140,7 +138,9 @@ class DispatchTests(unittest.TestCase):
         out = io.StringIO()
         with (
             patch("oilwatch.cli_handlers.discover_supplier_api", new=run),
-            patch.object(sys, "argv", ["oilwatch", "api-discover", "--url", "https://example.co.uk"]),
+            patch.object(
+                sys, "argv", ["oilwatch", "api-discover", "--url", "https://example.co.uk"]
+            ),
             contextlib.redirect_stdout(out),
         ):
             main()
@@ -158,7 +158,14 @@ class DispatchTests(unittest.TestCase):
 
     def test_record_purchase_forwards_the_price_and_the_code(self) -> None:
         app, _ = self._run(
-            ["record-purchase", "Scottish Fuels", "--price-per-liter", "1.0894", "--code", "autumn25"]
+            [
+                "record-purchase",
+                "Scottish Fuels",
+                "--price-per-liter",
+                "1.0894",
+                "--code",
+                "autumn25",
+            ]
         )
         args, kwargs = app.record_purchase.call_args
         self.assertEqual(args[0], "Scottish Fuels")
@@ -214,7 +221,13 @@ class DispatchTests(unittest.TestCase):
             patch.object(
                 sys,
                 "argv",
-                ["oilwatch", "submit-requests", "--suppliers", "gleaner_oils, oilfast", *IDENTITY_FLAGS],
+                [
+                    "oilwatch",
+                    "submit-requests",
+                    "--suppliers",
+                    "gleaner_oils, oilfast",
+                    *IDENTITY_FLAGS,
+                ],
             ),
             contextlib.redirect_stdout(io.StringIO()),
         ):
@@ -317,7 +330,9 @@ class DispatchTests(unittest.TestCase):
             patch("oilwatch.config.load_supplier_registry", return_value=registry),
             patch("oilwatch.graph_email.GraphEmailMonitor", return_value=monitor),
             patch("oilwatch.browser_auth.BrowserAuth", return_value=auth),
-            patch.object(sys, "argv", ["oilwatch", "submit-requests", "--by-email", *IDENTITY_FLAGS]),
+            patch.object(
+                sys, "argv", ["oilwatch", "submit-requests", "--by-email", *IDENTITY_FLAGS]
+            ),
             contextlib.redirect_stdout(out),
         ):
             main()
@@ -433,7 +448,9 @@ class DispatchTests(unittest.TestCase):
             patch("oilwatch.cli.OilWatchApp", return_value=app),
             patch("oilwatch.config.load_supplier_registry", return_value=registry),
             patch("oilwatch.graph_email.GraphEmailMonitor", return_value=monitor),
-            patch.object(sys, "argv", ["oilwatch", "submit-requests", "--by-email", *IDENTITY_FLAGS]),
+            patch.object(
+                sys, "argv", ["oilwatch", "submit-requests", "--by-email", *IDENTITY_FLAGS]
+            ),
             contextlib.redirect_stdout(io.StringIO()),
         ):
             main()

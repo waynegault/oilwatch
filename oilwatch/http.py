@@ -82,7 +82,12 @@ def request_with_retry(
             delay = _delay(backoff, attempt)
             log.warning(
                 "%s %s failed (%s); attempt %d/%d, retrying in %.2fs",
-                method, url, exc, attempt, attempts, delay,
+                method,
+                url,
+                exc,
+                attempt,
+                attempts,
+                delay,
             )
             sleep(delay)
             continue
@@ -91,7 +96,12 @@ def request_with_retry(
             delay = _delay(backoff, attempt)
             log.warning(
                 "%s %s returned HTTP %d; attempt %d/%d, retrying in %.2fs",
-                method, url, response.status_code, attempt, attempts, delay,
+                method,
+                url,
+                response.status_code,
+                attempt,
+                attempts,
+                delay,
             )
             sleep(delay)
             continue

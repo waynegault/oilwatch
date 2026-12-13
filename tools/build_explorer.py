@@ -131,7 +131,9 @@ def _strip_phone(value: Any) -> Any:
 
 
 def build_payload(app: OilWatchApp) -> dict:
-    quotes = [row for row in app.db.all_quotes() if row["status"] == "ok" and row["price_per_liter"]]
+    quotes = [
+        row for row in app.db.all_quotes() if row["status"] == "ok" and row["price_per_liter"]
+    ]
     suppliers = app.db.list_suppliers()
     orders = app.purchases()
 
@@ -154,9 +156,7 @@ def build_payload(app: OilWatchApp) -> dict:
             day,
             round(min(price for _, price in per_day[day]), 4),
             round(statistics.fmean(price for _, price in per_day[day]), 4),
-            round(
-                statistics.pvariance([price for _, price in per_day[day]]), 6
-            )
+            round(statistics.pvariance([price for _, price in per_day[day]]), 6)
             if len(per_day[day]) > 1
             else 0.0,
             len(per_day[day]),
@@ -307,7 +307,10 @@ def build_payload(app: OilWatchApp) -> dict:
             }
             for row in suppliers
         ],
-        "series": {name: [[day, round(price, 4)] for day, price in points] for name, points in by_supplier.items()},
+        "series": {
+            name: [[day, round(price, 4)] for day, price in points]
+            for name, points in by_supplier.items()
+        },
         "market": market,
         "league": league,
         "brent": [
@@ -337,7 +340,9 @@ def summarise(payload: dict) -> None:
         )
     brent = payload["brent"]
     if brent:
-        print(f"\nbrent range   ${min(p for _, p in brent):.2f} .. ${max(p for _, p in brent):.2f} per barrel")
+        print(
+            f"\nbrent range   ${min(p for _, p in brent):.2f} .. ${max(p for _, p in brent):.2f} per barrel"
+        )
     fx = payload["fx"]
     print(
         "fx            "
@@ -347,9 +352,11 @@ def summarise(payload: dict) -> None:
             else "unavailable - Brent stays in dollars on the page"
         )
     )
-    print(f"current       {len(payload['current']['quotes'])} priced, "
-          f"{len(payload['current']['no_quote_suppliers'])} no quote, "
-          f"{len(payload['current']['failed_suppliers'])} failed")
+    print(
+        f"current       {len(payload['current']['quotes'])} priced, "
+        f"{len(payload['current']['no_quote_suppliers'])} no quote, "
+        f"{len(payload['current']['failed_suppliers'])} failed"
+    )
     for order in payload["purchases"]:
         print(
             f"purchase      {order['supplier_name']} {order['quantity_liters']}L "
@@ -374,8 +381,8 @@ def main() -> None:
     )
     FRAGMENT.write_text(fragment, encoding="utf-8")
     standalone = (
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
-        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+        '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         "<title>OilWatch data explorer</title>\n</head>\n<body>\n"
         f"{fragment}\n</body>\n</html>\n"
     )

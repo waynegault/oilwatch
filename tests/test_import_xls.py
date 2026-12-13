@@ -68,7 +68,9 @@ class ImportHeatingOilTests(unittest.TestCase):
         self.connon = _add_supplier(self.db, "Connon Bros", "https://connon.fuelsoft.co.uk/")
         self.rix = _add_supplier(self.db, "Rix", "https://www.rix.co.uk/")
         self.oilfast = _add_supplier(self.db, "Oilfast Insch", "https://oilfast.co.uk/depot/insch/")
-        self.homefuels = _add_supplier(self.db, "HomeFuels Direct", "https://homefuelsdirect.co.uk/")
+        self.homefuels = _add_supplier(
+            self.db, "HomeFuels Direct", "https://homefuelsdirect.co.uk/"
+        )
 
     def tearDown(self) -> None:
         self.temp_dir.cleanup()

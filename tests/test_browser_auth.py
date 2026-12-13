@@ -44,7 +44,9 @@ class FakeElement:
     assumed to be True.
     """
 
-    def __init__(self, *, displayed: bool = True, enabled: bool = True, stale: bool = False) -> None:
+    def __init__(
+        self, *, displayed: bool = True, enabled: bool = True, stale: bool = False
+    ) -> None:
         self.displayed = displayed
         self.enabled = enabled
         self.stale = stale
@@ -496,7 +498,9 @@ class SignInTests(unittest.TestCase):
             with self.subTest(logged_in=logged_in):
                 self.auth.save_cookies = MagicMock()
                 with patch.object(BrowserAuth, "sign_in", return_value=logged_in):
-                    self.assertEqual(self.auth.automated_login(self.URL, "owner@example.test", "pw"), logged_in)
+                    self.assertEqual(
+                        self.auth.automated_login(self.URL, "owner@example.test", "pw"), logged_in
+                    )
                 self.assertEqual(self.auth.save_cookies.called, logged_in)
 
     def test_interactive_login_saves_the_session_and_closes(self) -> None:

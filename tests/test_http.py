@@ -73,7 +73,10 @@ class RetryTests(unittest.TestCase):
         def handler(request):
             raise httpx.ConnectError("always down", request=request)
 
-        with self.assertLogs("oilwatch.http", level="WARNING"), self.assertRaises(httpx.ConnectError):
+        with (
+            self.assertLogs("oilwatch.http", level="WARNING"),
+            self.assertRaises(httpx.ConnectError),
+        ):
             request_with_retry(
                 _client(handler),
                 "GET",
@@ -179,9 +182,7 @@ class LoggingSetupTests(unittest.TestCase):
             try:
                 logger = configure_logging("INFO", log_path)
                 console = [
-                    handler
-                    for handler in logger.handlers
-                    if type(handler) is logging.StreamHandler
+                    handler for handler in logger.handlers if type(handler) is logging.StreamHandler
                 ]
                 self.assertEqual(len(console), 1, "the console handler must survive")
             finally:

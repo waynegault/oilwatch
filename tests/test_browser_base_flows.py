@@ -76,7 +76,9 @@ class StubConnector(BrowserConnector):
     async def login(self, page: Any, email: str, password: str) -> bool:
         return True
 
-    async def get_quote_with_browser(self, supplier: dict, quantity_liters: int, context: dict, page: Any):
+    async def get_quote_with_browser(
+        self, supplier: dict, quantity_liters: int, context: dict, page: Any
+    ):
         return QuoteResult(
             supplier_id=1,
             supplier_name="Test Supplier",
@@ -212,7 +214,9 @@ class QuoteOrchestrationTests(unittest.TestCase):
             patch.object(self.connector, "_close_browser", new=AsyncMock()),
             patch.object(self.connector, "_get_or_create_credentials", return_value=self.creds),
             patch.object(
-                self.connector, "get_quote_with_browser", new=AsyncMock(side_effect=RuntimeError("no form"))
+                self.connector,
+                "get_quote_with_browser",
+                new=AsyncMock(side_effect=RuntimeError("no form")),
             ),
         ):
             result = self.connector.quote(SUPPLIER, 1000, {})

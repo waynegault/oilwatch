@@ -93,13 +93,15 @@ class APIDiscoveryTool:
             if self._is_api_request(url):
                 try:
                     body = await response.text()
-                    self._responses.append({
-                        "url": url,
-                        "status": response.status,
-                        "headers": dict(response.headers),
-                        "body": body[:10000],  # Limit size
-                        "content_type": response.headers.get("content-type", ""),
-                    })
+                    self._responses.append(
+                        {
+                            "url": url,
+                            "status": response.status,
+                            "headers": dict(response.headers),
+                            "body": body[:10000],  # Limit size
+                            "content_type": response.headers.get("content-type", ""),
+                        }
+                    )
 
                     # Try to parse as JSON
                     if "json" in response.headers.get("content-type", "").lower():
@@ -223,7 +225,9 @@ class APIDiscoveryTool:
 
         return {
             "total_requests": len(self._requests),
-            "total_api_requests": len([r for r in self._requests if self._is_api_request(r["url"])]),
+            "total_api_requests": len(
+                [r for r in self._requests if self._is_api_request(r["url"])]
+            ),
             "total_responses": len(self._responses),
             "api_endpoints_found": len(self._api_endpoints),
             "endpoint_groups": grouped,

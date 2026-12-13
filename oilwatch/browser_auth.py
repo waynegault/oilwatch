@@ -360,9 +360,7 @@ class BrowserAuth:
             safe(lambda: cls._recaptcha_state(driver), "<unreadable>"),
             safe(
                 lambda: len(
-                    driver.find_elements(
-                        By.CSS_SELECTOR, ".g-recaptcha, iframe[src*='recaptcha']"
-                    )
+                    driver.find_elements(By.CSS_SELECTOR, ".g-recaptcha, iframe[src*='recaptcha']")
                 ),
                 "<unreadable>",
             ),
@@ -370,9 +368,7 @@ class BrowserAuth:
         )
 
     @classmethod
-    def _wait_until_authenticated(
-        cls, driver, timeout: float, *, interval: float = 0.5
-    ) -> bool:
+    def _wait_until_authenticated(cls, driver, timeout: float, *, interval: float = 0.5) -> bool:
         """Poll for the signed-in marker for up to ``timeout`` seconds.
 
         Bounded by a *count* of polls rather than the wall clock, so a caller —

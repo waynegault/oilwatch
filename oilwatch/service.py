@@ -365,7 +365,9 @@ class OilWatchApp:
         configured_quantity = self.settings.quote_quantity_liters
         by_supplier: dict[Any, list[DiscountOffer]] = {}
         for record in self.db.active_discounts():
-            by_supplier.setdefault(record.get("supplier_id"), []).append(DiscountOffer.from_record(record))
+            by_supplier.setdefault(record.get("supplier_id"), []).append(
+                DiscountOffer.from_record(record)
+            )
 
         enriched_rows: list[dict[str, Any]] = []
         for row in rows:
@@ -575,8 +577,10 @@ class OilWatchApp:
         gets "running, 0 of 17" rather than "no such job".
         """
         self.db.init_schema()
-        virtualenv_python = self.root / ".venv" / (
-            Path("Scripts") / "python.exe" if os.name == "nt" else Path("bin") / "python"
+        virtualenv_python = (
+            self.root
+            / ".venv"
+            / (Path("Scripts") / "python.exe" if os.name == "nt" else Path("bin") / "python")
         )
         if not virtualenv_python.is_file():
             raise FileNotFoundError(
@@ -622,9 +626,7 @@ class OilWatchApp:
             with worker_log.open("a", encoding="utf-8") as stderr:
                 subprocess.Popen(command, stderr=stderr, **spawn)
         except OSError as exc:
-            self.db.finish_refresh_job(
-                job_id, "failed", error=f"{type(exc).__name__}: {exc}"
-            )
+            self.db.finish_refresh_job(job_id, "failed", error=f"{type(exc).__name__}: {exc}")
             log.exception("Could not start the background quote worker")
             raise
 
@@ -666,9 +668,7 @@ class OilWatchApp:
         job = self.db.refresh_job(job_id)
         if job is None:
             return {"found": False, "job_id": job_id}
-        age = max(
-            0.0, (utcnow_naive() - datetime.fromisoformat(job["started_at"])).total_seconds()
-        )
+        age = max(0.0, (utcnow_naive() - datetime.fromisoformat(job["started_at"])).total_seconds())
         return {
             "found": True,
             "job_id": job["job_id"],
@@ -813,7 +813,7 @@ class OilWatchApp:
         if not xls_path:
             raise ValueError(
                 "Pass the workbook path explicitly, for example: "
-                "oilwatch import-spreadsheet --path \"P:\\Public Documents\\Oil Prices.xls\". "
+                'oilwatch import-spreadsheet --path "P:\\Public Documents\\Oil Prices.xls". '
                 "The database is the source of truth; this import is historical only."
             )
         return import_spreadsheet(self.db, Path(xls_path), self.settings.quote_quantity_liters)
@@ -843,13 +843,18 @@ class OilWatchApp:
         matches = [
             row
             for row in self.db.list_suppliers(include_inactive=True)
-            if needle in (row.get("name") or "").lower() or needle in (row.get("website") or "").lower()
+            if needle in (row.get("name") or "").lower()
+            or needle in (row.get("website") or "").lower()
         ]
         if not matches:
-            raise ValueError(f"No supplier matches {supplier!r}. Run `oilwatch suppliers` for the list.")
+            raise ValueError(
+                f"No supplier matches {supplier!r}. Run `oilwatch suppliers` for the list."
+            )
         if len(matches) > 1:
             options = ", ".join(f"{row['id']}: {row['name']}" for row in matches)
-            raise ValueError(f"{supplier!r} matches several suppliers ({options}). Use the supplier id.")
+            raise ValueError(
+                f"{supplier!r} matches several suppliers ({options}). Use the supplier id."
+            )
         return matches[0]
 
     def record_purchase(

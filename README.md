@@ -383,7 +383,9 @@ if cheapest is None:
 
 # 4. Recency matters: the cheapest entry carries its observation date, so check
 #    it before presenting a price as today's.
-return f"{cheapest['name']} at £{cheapest['price_per_liter']}/L (observed {cheapest['observed_at']})"
+return (
+    f"{cheapest['name']} at £{cheapest['price_per_liter']}/L (observed {cheapest['observed_at']})"
+)
 ```
 
 ### Starting the MCP Server
@@ -734,17 +736,21 @@ python -m coverage report -m
 
 ### Check before you commit
 
-Both checkers are declared in the `dev` extra and both have their scope pinned in
-the repository rather than inherited from a default: Ruff's rule set in
-`pyproject.toml`, Pyright's analysis mode in `pyrightconfig.json`.
+The checkers are declared in the `dev` extra and their scope is pinned in the
+repository rather than inherited from a default: Ruff's rule set in
+`pyproject.toml`, Pyright's analysis mode in `pyrightconfig.json`. Ruff is
+pinned to an exact version, because the formatter's output moves between
+releases and CI checks it.
 
 ```bash
 # Lint. A finding is fixed, or silenced with "# noqa: <rule> - <reason>".
 python -m ruff check .
 
+# Format. Layout rather than rules, and it covers Python fences in Markdown.
+python -m ruff format --check .
+
 # Types. Two questions, two runs:
-#   bare `pyright`  - is the package clean? A handful of third-party artifacts
-#                     remain, listed in docs/inspection.md 8.9.
+#   bare `pyright`  - is the package clean? It is.
 #   `pyright tests` - is the test tree clean? It is, and it must stay that way.
 python -m pyright
 python -m pyright tests

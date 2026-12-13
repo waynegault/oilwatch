@@ -84,4 +84,3 @@ class FueltoolConnector(BaseConnector):
             if match:
                 return pence_to_pounds(match.group(1))
         return None
-

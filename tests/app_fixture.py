@@ -35,7 +35,11 @@ SETTINGS: dict[str, Any] = {
 #: ambiguous on purpose.
 OVERRIDES: list[dict[str, Any]] = [
     {"name": "ValueOils", "website": "https://www.valueoils.com", "connector_type": "manual"},
-    {"name": "Scottish Fuels", "website": "https://scottishfuels.co.uk", "connector_type": "manual"},
+    {
+        "name": "Scottish Fuels",
+        "website": "https://scottishfuels.co.uk",
+        "connector_type": "manual",
+    },
     {
         "name": "Scottish Fuels Depot",
         "website": "https://scottishfuels.co.uk/depot",
@@ -74,7 +78,9 @@ class AppTestCase(unittest.TestCase):
 
     def _write_overrides(self) -> None:
         (self.root / "config" / "suppliers.json").write_text(
-            json.dumps({"suppliers": self.overrides or [], "excluded_domains": self.excluded_domains}),
+            json.dumps(
+                {"suppliers": self.overrides or [], "excluded_domains": self.excluded_domains}
+            ),
             encoding="utf-8",
         )
 

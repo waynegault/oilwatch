@@ -83,10 +83,10 @@ _FORM_STATE_SCRIPT = (
 class BoilerJuiceBrowserConnector(BrowserConnector):
     """
     BoilerJuice browser connector.
-    
+
     BoilerJuice has an online quote system that requires login.
     Quote URL: https://www.boilerjuice.com/uk/journeys/core/quote
-    
+
     This connector:
     1. Logs in with stored credentials
     2. Navigates to quote page
@@ -160,9 +160,15 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
 
             # Find and fill login form. The submit is pinned by id: a bare
             # ``button[type="submit"]`` matches Cookiebot's dialog buttons first.
-            email_field = await page.query_selector('input[name="email"], input[type="email"], input[id*="email"]')
-            password_field = await page.query_selector('input[name="password"], input[type="password"], input[id*="password"]')
-            login_button = await page.query_selector('#login-btn, button:has-text("Login"), input[value*="Login"]')
+            email_field = await page.query_selector(
+                'input[name="email"], input[type="email"], input[id*="email"]'
+            )
+            password_field = await page.query_selector(
+                'input[name="password"], input[type="password"], input[id*="password"]'
+            )
+            login_button = await page.query_selector(
+                '#login-btn, button:has-text("Login"), input[value*="Login"]'
+            )
 
             if not (email_field and password_field and login_button):
                 # Say what the page held: "sign-in form not found" against a real
@@ -204,7 +210,9 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
                 error_text = (await error.text_content() or "").strip()
                 raise RuntimeError(f"the sign-in form reported an error: {error_text}")
 
-            raise RuntimeError("no signed-in account marker appeared after submitting the sign-in form")
+            raise RuntimeError(
+                "no signed-in account marker appeared after submitting the sign-in form"
+            )
 
         except RuntimeError:
             raise
@@ -285,7 +293,7 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
     ) -> QuoteResult:
         """
         Get a quote from BoilerJuice using browser automation.
-        
+
         Strategy:
         1. Navigate to quote page
         2. Fill in postcode and quantity
@@ -293,7 +301,7 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
         """
         try:
             postcode = context.get("postcode", "") or load_contact().postcode
-            
+
             # Navigate to quote page
             await page.goto(self.quote_url, wait_until="domcontentloaded")
             # Wait for the quote page rather than sleeping a flat 3s: the form
@@ -311,21 +319,21 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
             # Find and fill quote form fields
             # Postcode field
             postcode_field = await page.query_selector(_POSTCODE_SELECTOR)
-            
+
             # Quantity field (usually a dropdown or number input)
             quantity_field = await page.query_selector(
                 'input[name="quantity"], input[id*="quantity"], '
                 'input[name="litres"], input[id*="litres"], '
                 'input[type="number"], select[name="quantity"]'
             )
-            
+
             # Get quote button. Pinned by id: a bare ``button:has-text("Price")``
             # matched the hidden "Price Charts" nav button first, so the click
             # waited 30s on an element that is never visible.
             quote_button = await page.query_selector(
                 '#get-quote-button, button:has-text("Get Quote"), button:has-text("Quote")'
             )
-            
+
             # The form is driven best-effort. This page keeps its "buy now" form
             # inside a collapsed accordion (``#collapseUpdateQuote``) and already
             # renders the quote for a signed-in account, so a field that will not
@@ -359,8 +367,12 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
             # complete, and the report below says exactly that rather than this
             # complaining about a control such a page was never going to carry.
             if quote_button:
-                await self._select_option(page, self.OIL_TYPE_SELECTOR, self.OIL_TYPE_VALUE, "oil type")
-                await self._select_option(page, self.TANKER_SELECTOR, self.TANKER_VALUE, "tanker type")
+                await self._select_option(
+                    page, self.OIL_TYPE_SELECTOR, self.OIL_TYPE_VALUE, "oil type"
+                )
+                await self._select_option(
+                    page, self.TANKER_SELECTOR, self.TANKER_VALUE, "tanker type"
+                )
 
             # Submit form. The attempt reports what it did, rather than only
             # logging at debug: a click that never lands leaves a page that looks
@@ -382,7 +394,7 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
                     submit_note = "clicked"
                 except Exception as exc:  # noqa: BLE001
                     submit_note = f"the click raised {type(exc).__name__}: {exc}"
-            
+
             # Read the price from the inclusive "You Pay" total, which carries the
             # service charge the headline ppl omits (see the supplier note). The
             # fallback keeps the ppl path, but reports its inc-VAT basis like every
@@ -433,7 +445,9 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
                         source="boilerjuice_browser",
                         notes="Logged in but could not extract automated price. Please complete quote manually at: https://www.boilerjuice.com/uk/journeys/core/quote",
                     )
-                price_per_liter, inclusive_total = inclusive_price_and_total(ex_vat, quantity_liters)
+                price_per_liter, inclusive_total = inclusive_price_and_total(
+                    ex_vat, quantity_liters
+                )
                 notes = (
                     f"Price from BoilerJuice's per-litre figure for {quantity_liters}L "
                     f"(Ex VAT: £{ex_vat * quantity_liters:.2f}, Inc VAT: £{inclusive_total:.2f}). "
@@ -459,7 +473,7 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
                 notes=notes,
                 raw_payload=raw_payload,
             )
-            
+
         except Exception as e:  # noqa: BLE001 - every browser fault becomes an error quote
             return QuoteResult(
                 supplier_id=int(supplier["id"]),
@@ -471,7 +485,7 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
                 source="boilerjuice_browser",
                 notes=f"Browser automation error: {e!s}",
             )
-    
+
     @staticmethod
     def parse_inclusive_total(content: str) -> float | None:
         """The Standard Delivery option's inclusive total ("You Pay").
@@ -519,7 +533,9 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
                 label = (await control.text_content() or "").strip()[:40]
             except Exception:  # noqa: BLE001 - a detached control says nothing
                 continue
-            described.append(f"{tag}[name={name} id={ident} type={kind}]{f' {label!r}' if label else ''}")
+            described.append(
+                f"{tag}[name={name} id={ident} type={kind}]{f' {label!r}' if label else ''}"
+            )
         return f"{len(controls)} found, first {len(described)}: " + ", ".join(described)
 
     @staticmethod
@@ -599,4 +615,3 @@ class BoilerJuiceBrowserConnector(BrowserConnector):
                 if price is not None:
                     return price
         return None
-    

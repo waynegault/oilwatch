@@ -113,9 +113,7 @@ class RefreshChainTests(unittest.TestCase):
     def test_every_step_runs_when_healthy(self) -> None:
         scheduler, app = self._scheduler()
         scheduler._refresh_quotes_and_charts()
-        self.assertEqual(
-            app.calls, ["quote_all", "update_brent", "chart", "time_series_chart"]
-        )
+        self.assertEqual(app.calls, ["quote_all", "update_brent", "chart", "time_series_chart"])
         # And the sweep says who started it, so the marker another caller reads
         # distinguishes a scheduled run from the owner's own.
         self.assertEqual(app.started_by, ["scheduler"])

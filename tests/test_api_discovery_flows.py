@@ -87,7 +87,15 @@ class DiscoverTests(unittest.TestCase):
     def test_save_results_writes_the_summary_and_traffic(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tool = APIDiscoveryTool(output_dir=Path(tmp))
-            tool._requests = [{"url": f"{URL}/api/quote", "method": "GET", "headers": {}, "post_data": None, "resource_type": "xhr"}]
+            tool._requests = [
+                {
+                    "url": f"{URL}/api/quote",
+                    "method": "GET",
+                    "headers": {},
+                    "post_data": None,
+                    "resource_type": "xhr",
+                }
+            ]
 
             path = tool.save_results("discovery.json")
             payload = json.loads(path.read_text(encoding="utf-8"))
@@ -99,7 +107,9 @@ class DiscoverTests(unittest.TestCase):
 class ConvenienceFunctionTests(unittest.TestCase):
     def test_discover_supplier_api_without_an_output_file_does_not_save(self) -> None:
         with (
-            patch.object(APIDiscoveryTool, "discover", new=AsyncMock(return_value={"total_requests": 0})),
+            patch.object(
+                APIDiscoveryTool, "discover", new=AsyncMock(return_value={"total_requests": 0})
+            ),
             patch.object(APIDiscoveryTool, "save_results") as save,
         ):
             result = asyncio.run(discover_supplier_api(URL))
@@ -110,7 +120,9 @@ class ConvenienceFunctionTests(unittest.TestCase):
     def test_discover_supplier_api_saves_when_asked(self) -> None:
         with (
             patch.object(APIDiscoveryTool, "discover", new=AsyncMock(return_value={})),
-            patch.object(APIDiscoveryTool, "save_results", return_value=Path("/tmp/x.json")) as save,
+            patch.object(
+                APIDiscoveryTool, "save_results", return_value=Path("/tmp/x.json")
+            ) as save,
             patch("builtins.print"),
         ):
             asyncio.run(discover_supplier_api(URL, output_file="x.json"))

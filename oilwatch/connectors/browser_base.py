@@ -24,14 +24,14 @@ log = get_logger("connectors.browser")
 class BrowserConnector(BaseConnector, ABC):
     """
     Base class for browser-based supplier connectors.
-    
+
     Provides:
     - Automatic browser management
     - Login functionality with credential storage
     - Optional API request interception (off by default; see `_intercept_requests`)
     - Screenshot capture for debugging
     """
-    
+
     #: Whether to route every request through Python, for API discovery.
     #:
     #: Off by default, because nothing in the app consumes the capture:
@@ -55,7 +55,7 @@ class BrowserConnector(BaseConnector, ABC):
         self._page: PageLike | None = None
         self._api_requests: list[dict[str, Any]] = []
         self._api_responses: list[dict[str, Any]] = []
-    
+
     @abstractmethod
     async def get_quote_with_browser(
         self,
@@ -66,11 +66,11 @@ class BrowserConnector(BaseConnector, ABC):
     ) -> QuoteResult:
         """
         Get a quote using browser automation.
-        
+
         Override this method to implement supplier-specific quote logic.
         """
         raise NotImplementedError
-    
+
     @abstractmethod
     async def login(self, page: PageLike, email: str, password: str) -> bool:
         """
@@ -101,8 +101,12 @@ class BrowserConnector(BaseConnector, ABC):
                 return True  # already signed in
 
             email_field = await page.query_selector('input[name="email"], input[type="email"]')
-            password_field = await page.query_selector('input[name="password"], input[type="password"]')
-            login_button = await page.query_selector('button:has-text("Login"), input[value*="Login"]')
+            password_field = await page.query_selector(
+                'input[name="password"], input[type="password"]'
+            )
+            login_button = await page.query_selector(
+                'button:has-text("Login"), input[value*="Login"]'
+            )
 
             if email_field and password_field and login_button:
                 await email_field.fill(email)
@@ -180,7 +184,7 @@ class BrowserConnector(BaseConnector, ABC):
     async def _setup_browser(self, headless: bool = True) -> Page:
         """Set up browser and return a new page."""
         self._playwright = await async_playwright().start()
-        
+
         self._browser = await self._playwright.chromium.launch(
             headless=headless,
             args=[
@@ -188,7 +192,7 @@ class BrowserConnector(BaseConnector, ABC):
                 "--no-sandbox",
             ],
         )
-        
+
         # Claim the installed Chrome rather than a frozen version: a UA saying
         # Chrome/122 next to a real 140+ build is itself a fingerprint, and it
         # ages out of date every time Chrome updates. Imported lazily so this
@@ -203,32 +207,34 @@ class BrowserConnector(BaseConnector, ABC):
                 f"(KHTML, like Gecko) Chrome/{chrome_major}.0.0.0 Safari/537.36"
             ),
         )
-        
+
         # Enable request interception for API discovery, unless the connector
         # opted out because routing every request stalls the site.
         if self._intercept_requests:
             await self._context.route("**/*", self._intercept_request)
-        
+
         # The attribute holds the protocol; the local keeps this method's own
         # return type the real Page it has just built.
         page = await self._context.new_page()
         self._page = page
         return page
-    
+
     async def _intercept_request(self, route):
         """Intercept requests to discover APIs."""
         request = route.request
         url = request.url
-        
+
         # Log API requests (filter for JSON/API endpoints)
         if "/api/" in url.lower() or "/json" in url.lower() or ".json" in url.lower():
-            self._api_requests.append({
-                "method": request.method,
-                "url": url,
-                "headers": dict(request.headers),
-                "post_data": request.post_data,
-            })
-        
+            self._api_requests.append(
+                {
+                    "method": request.method,
+                    "url": url,
+                    "headers": dict(request.headers),
+                    "post_data": request.post_data,
+                }
+            )
+
         # Forward the request. A request still in flight when the context comes
         # down lands here after teardown, where fetch() raises "Request context
         # disposed"; that is a race, not a page failure, so it is logged at debug
@@ -238,21 +244,23 @@ class BrowserConnector(BaseConnector, ABC):
         except Exception as exc:  # noqa: BLE001
             log.debug("could not forward intercepted request %s: %s", url, exc)
             return
-        
+
         # Log API responses
         if "/api/" in url.lower() or "/json" in url.lower() or ".json" in url.lower():
             try:
                 body = await response.text()
-                self._api_responses.append({
-                    "url": url,
-                    "status": response.status,
-                    "body": body[:5000],  # Limit size
-                })
+                self._api_responses.append(
+                    {
+                        "url": url,
+                        "status": response.status,
+                        "body": body[:5000],  # Limit size
+                    }
+                )
             except Exception as exc:  # noqa: BLE001
                 log.debug("could not read intercepted response body: %s", exc)
 
         await route.fulfill(response=response)
-    
+
     async def _close_browser(self) -> None:
         """Close browser and clean up."""
         if self._context:
@@ -268,7 +276,7 @@ class BrowserConnector(BaseConnector, ABC):
         self._context = None
         self._browser = None
         self._playwright = None
-    
+
     def _get_or_create_credentials(
         self,
         supplier: dict[str, Any],
@@ -278,6 +286,7 @@ class BrowserConnector(BaseConnector, ABC):
         if not creds:
             # Generate new password
             from oilwatch.credentials import generate_supplier_password
+
             password = generate_supplier_password(self.supplier_name)
             store_supplier_credentials(
                 supplier_key=self.supplier_key,
@@ -286,7 +295,7 @@ class BrowserConnector(BaseConnector, ABC):
             )
             creds = {"email": load_contact().email, "password": password}
         return creds
-    
+
     def quote(
         self,
         supplier: dict[str, Any],
@@ -295,13 +304,14 @@ class BrowserConnector(BaseConnector, ABC):
     ) -> QuoteResult:
         """
         Get a quote using browser automation.
-        
+
         This is the synchronous entry point that runs async browser code.
         """
+
         async def _run() -> QuoteResult:
             try:
                 page = await self._setup_browser(headless=True)
-                
+
                 # Get credentials
                 creds = self._get_or_create_credentials(supplier)
 
@@ -319,7 +329,7 @@ class BrowserConnector(BaseConnector, ABC):
                     return await self._handle_registration_or_error(
                         supplier, quantity_liters, context, page, creds, str(e)
                     )
-                
+
                 # Get quote using browser
                 result = await self.get_quote_with_browser(supplier, quantity_liters, context, page)
                 return result
@@ -337,9 +347,9 @@ class BrowserConnector(BaseConnector, ABC):
                 )
             finally:
                 await self._close_browser()
-        
+
         return asyncio.run(_run())
-    
+
     async def _handle_registration_or_error(
         self,
         supplier: dict[str, Any],
@@ -351,8 +361,10 @@ class BrowserConnector(BaseConnector, ABC):
     ) -> QuoteResult:
         """Handle registration flow or return error with instructions."""
         # Check if there's a registration link
-        register_link = await page.query_selector('a:has-text("Register"), a:has-text("Sign Up"), a:has-text("Create Account")')
-        
+        register_link = await page.query_selector(
+            'a:has-text("Register"), a:has-text("Sign Up"), a:has-text("Create Account")'
+        )
+
         if register_link:
             # Registration available - return instructions
             return QuoteResult(
@@ -379,7 +391,7 @@ class BrowserConnector(BaseConnector, ABC):
             source=f"{self.supplier_key}_browser",
             notes=f"Login failed: {error}. Manual action required.",
         )
-    
+
     def _build_registration_instructions(self, creds: dict[str, str], error: str = "") -> str:
         """Instructions for manual registration, without repeating the password.
 
@@ -420,14 +432,14 @@ class BrowserConnector(BaseConnector, ABC):
         """
         interpreter = ".venv\\Scripts\\python" if os.name == "nt" else ".venv/bin/python"
         return (
-            f"{interpreter} -c \"from oilwatch.credentials import "
+            f'{interpreter} -c "from oilwatch.credentials import '
             f"get_supplier_credentials as g; print(g('{self.supplier_key}')['password'])\""
         )
-    
+
     async def discover_api(self) -> dict[str, Any]:
         """
         Discover API endpoints by browsing the site.
-        
+
         Returns:
             Dict with discovered API endpoints and patterns
         """
@@ -436,7 +448,7 @@ class BrowserConnector(BaseConnector, ABC):
             if self._page:
                 await self._page.goto(self.base_url, wait_until="domcontentloaded")
                 await self._page.wait_for_timeout(3000)  # Let JS load
-                
+
                 return {
                     "requests": self._api_requests,
                     "responses": self._api_responses,

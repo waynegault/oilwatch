@@ -46,4 +46,3 @@ class ManualConnector(BaseConnector):
             notes=notes,
             raw_payload={"order_page": order_page},
         )
-

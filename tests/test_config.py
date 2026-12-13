@@ -114,9 +114,7 @@ class ConfigTests(unittest.TestCase):
             "home": {"label": "Home", "latitude": 57.2, "longitude": -2.2},
             "login_urls": {"scottish_fuels": "https://quote.scottishfuels.co.uk/quote/"},
         }
-        (self.root / "config" / "settings.json").write_text(
-            json.dumps(settings), encoding="utf-8"
-        )
+        (self.root / "config" / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
         loaded = load_settings(self.root)
         self.assertEqual(
             loaded.login_urls, {"scottish_fuels": "https://quote.scottishfuels.co.uk/quote/"}
@@ -134,9 +132,7 @@ class ConfigTests(unittest.TestCase):
         # The register holds arbitrary JSON, so object is the honest value type;
         # a bare literal infers dict[str, str] and pyright rejects the call as an
         # invariance error, which is why this annotation earns its place.
-        suppliers: list[dict[str, object]] = [
-            {"name": "A", "website": "https://a.example.com"}
-        ]
+        suppliers: list[dict[str, object]] = [{"name": "A", "website": "https://a.example.com"}]
         self._write_register(suppliers=suppliers, excluded=["yell.com"])
         self.assertEqual(
             load_supplier_registry(self.root),
@@ -230,7 +226,12 @@ class ShippedRegisterTests(unittest.TestCase):
         self.records = load_supplier_registry()["suppliers"]
 
     def test_every_form_entry_names_a_form_that_is_actually_driven(self) -> None:
-        named = {key for record in self.records for key in [(record.get("quote_request") or {}).get("form")] if key}
+        named = {
+            key
+            for record in self.records
+            for key in [(record.get("quote_request") or {}).get("form")]
+            if key
+        }
         unknown = sorted(named - set(SUPPLIER_FORMS))
         self.assertEqual(
             unknown,
@@ -290,8 +291,7 @@ class ShippedRegisterTests(unittest.TestCase):
         unknown = sorted(
             f"{record['name']}: {sorted(request)}"
             for record in self.records
-            if (request := record.get("quote_request"))
-            and set(request) - {"form", "no_form"}
+            if (request := record.get("quote_request")) and set(request) - {"form", "no_form"}
         )
         self.assertEqual(unknown, [], "these quote_request records use keys nothing reads")
 

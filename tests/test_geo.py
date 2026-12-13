@@ -197,9 +197,7 @@ class DistanceTests(unittest.TestCase):
 
     def test_one_degree_of_longitude_at_the_equator(self) -> None:
         # 1 degree of longitude at the equator is ~69.17 statute miles.
-        self.assertAlmostEqual(
-            GeoService.distance_miles((0.0, 0.0), (0.0, 1.0)), 69.17, delta=0.1
-        )
+        self.assertAlmostEqual(GeoService.distance_miles((0.0, 0.0), (0.0, 1.0)), 69.17, delta=0.1)
 
 
 if __name__ == "__main__":

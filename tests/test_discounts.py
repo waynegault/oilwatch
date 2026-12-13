@@ -34,7 +34,9 @@ class ParseValueOilsEmailTests(unittest.TestCase):
     def test_finds_all_three_offers(self) -> None:
         offers = parse_discounts(VALUEOILS_EMAIL, received_at=RECEIVED)
         self.assertEqual([offer.amount_gbp for offer in offers], [10.0, 12.0, 15.0])
-        self.assertEqual([offer.code for offer in offers], ["TESTCODE10", "TESTCODE12", "TESTCODE15"])
+        self.assertEqual(
+            [offer.code for offer in offers], ["TESTCODE10", "TESTCODE12", "TESTCODE15"]
+        )
 
     def test_reads_the_litre_bands(self) -> None:
         offers = parse_discounts(VALUEOILS_EMAIL, received_at=RECEIVED)
@@ -118,7 +120,9 @@ class ExpiryWordingTests(unittest.TestCase):
         )
 
     def test_absolute_date_with_slashes(self) -> None:
-        self.assertEqual(self._expiry("£10 OFF 1,000+ litres - ends 30/09/2026"), datetime(2026, 9, 30))
+        self.assertEqual(
+            self._expiry("£10 OFF 1,000+ litres - ends 30/09/2026"), datetime(2026, 9, 30)
+        )
 
     def test_absolute_date_with_a_month_name(self) -> None:
         self.assertEqual(
@@ -197,8 +201,12 @@ class RobustnessTests(unittest.TestCase):
         self.assertEqual(offers[0].code, "AUTUMN25")
 
     def test_band_accepts_both_hyphen_and_en_dash(self) -> None:
-        hyphen = parse_discounts("£12 OFF 1,000-1,999 litres - Code: ABC12345", received_at=RECEIVED)
-        endash = parse_discounts("£12 OFF 1,000–1,999 litres - Code: ABC12345", received_at=RECEIVED)
+        hyphen = parse_discounts(
+            "£12 OFF 1,000-1,999 litres - Code: ABC12345", received_at=RECEIVED
+        )
+        endash = parse_discounts(
+            "£12 OFF 1,000–1,999 litres - Code: ABC12345", received_at=RECEIVED
+        )
         for offers in (hyphen, endash):
             self.assertEqual((offers[0].min_litres, offers[0].max_litres), (1000, 1999))
 
@@ -206,7 +214,6 @@ class RobustnessTests(unittest.TestCase):
         offers = parse_discounts("£10 OFF 500+ litres - Code: ABC12345", received_at=RECEIVED)
         self.assertIsNone(offers[0].expires_at)
         self.assertFalse(offers[0].is_expired(now=RECEIVED + timedelta(days=365)))
-
 
     def test_offers_collapsed_onto_one_line_are_all_found(self) -> None:
         """A message collapses to one line once its HTML is stripped.
@@ -244,7 +251,9 @@ class RobustnessTests(unittest.TestCase):
             "£12 OFF 1,000-1,999 litres - Code: TESTCODE12 "
             "£15 OFF 2,000+ litres - Code: TESTCODE15 expires in 48 hours"
         )
-        chosen = best_discount_for(parse_discounts(collapsed, received_at=RECEIVED), 1000, now=RECEIVED)
+        chosen = best_discount_for(
+            parse_discounts(collapsed, received_at=RECEIVED), 1000, now=RECEIVED
+        )
 
         self.assertIsNotNone(chosen)
         assert chosen is not None

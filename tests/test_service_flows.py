@@ -66,7 +66,9 @@ class SetupTests(AppTestCase):
 class DiscoveryTests(AppTestCase):
     def test_discover_stores_candidates(self) -> None:
         self.app.init()
-        candidate = SupplierCandidate(name="New Fuels", website="https://new.example", query="q", status="active")
+        candidate = SupplierCandidate(
+            name="New Fuels", website="https://new.example", query="q", status="active"
+        )
         with patch.object(self.app.discovery, "discover", return_value=[candidate]):
             result = self.app.discover_suppliers()
 
@@ -280,7 +282,9 @@ class CheapestAlertTests(AppTestCase):
             {"ValueOils": 1.05, "Scottish Fuels": 1.10, "Scottish Fuels Depot": 1.30}
         )
 
-        toast.assert_called_once_with("OilWatch: cheapest supplier changed", "ValueOils at 105.0p/L")
+        toast.assert_called_once_with(
+            "OilWatch: cheapest supplier changed", "ValueOils at 105.0p/L"
+        )
 
     def test_a_sweep_that_priced_nothing_announces_nothing(self) -> None:
         """A run that came back empty says so through the failure toast, not this one.
@@ -411,7 +415,9 @@ class EmailMonitorTests(AppTestCase):
         monitor = MagicMock()
         monitor.run.side_effect = RuntimeError("not authenticated")
         with patch("oilwatch.graph_email.GraphEmailMonitor", return_value=monitor):
-            self.assertEqual(self.app.monitor_email(), {"recorded": [], "error": "not authenticated"})
+            self.assertEqual(
+                self.app.monitor_email(), {"recorded": [], "error": "not authenticated"}
+            )
 
 
 class MaintenanceTests(AppTestCase):
@@ -470,7 +476,9 @@ class OrderingPageTests(AppTestCase):
         self._record(
             ids["Formy Fuels"], {"quote_url": "https://formy.example.com/api/getoffers.php"}
         )
-        self._record(ids["Marketing Only"], {"quote_url": "https://marketing.example.com/api/quote"})
+        self._record(
+            ids["Marketing Only"], {"quote_url": "https://marketing.example.com/api/quote"}
+        )
 
         rows = {row["supplier_name"]: row for row in self.app.current_prices()["quotes"]}
 
@@ -820,9 +828,7 @@ class SweepMarkerTests(AppTestCase):
         answer to the question being asked — is it running? — is unaffected.
         """
         self.app.db.init_schema()
-        self.app.db.start_sweep(
-            (utcnow_naive() + timedelta(minutes=5)).isoformat(), "cli"
-        )
+        self.app.db.start_sweep((utcnow_naive() + timedelta(minutes=5)).isoformat(), "cli")
 
         state = self.app.sweep_state()
 
@@ -904,18 +910,14 @@ class RefreshJobTests(AppTestCase):
         Nothing rewrites it — the process that would have is the one that died —
         so the reader has to work it out from the age.
         """
-        status = self.app.refresh_job_status(
-            self._job(age_minutes=SWEEP_STALE_AFTER_MINUTES + 1)
-        )
+        status = self.app.refresh_job_status(self._job(age_minutes=SWEEP_STALE_AFTER_MINUTES + 1))
 
         self.assertEqual(status["state"], "running")
         self.assertTrue(status["stale"])
 
     def test_an_unknown_job_is_not_found_rather_than_an_error(self) -> None:
         self.app.db.init_schema()
-        self.assertEqual(
-            self.app.refresh_job_status("nope"), {"found": False, "job_id": "nope"}
-        )
+        self.assertEqual(self.app.refresh_job_status("nope"), {"found": False, "job_id": "nope"})
 
     def test_no_id_reads_the_newest_job(self) -> None:
         self._job("older")
@@ -1076,7 +1078,9 @@ class SupplierOutcomeTests(AppTestCase):
         # Neither list holds a supplier that did give a price, and the supplier
         # never asked appears in neither — it is `never_quoted`'s business.
         self.assertEqual(prices["quotes"], [])
-        self.assertEqual([row["supplier_name"] for row in prices["never_quoted"]], ["Scottish Fuels Depot"])
+        self.assertEqual(
+            [row["supplier_name"] for row in prices["never_quoted"]], ["Scottish Fuels Depot"]
+        )
 
         # A run is read back with `status`, so the same two groups are there.
         report = self.app.status()

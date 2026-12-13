@@ -37,4 +37,3 @@ class QuoteService:
             )
         result.currency = self.currency
         return result
-

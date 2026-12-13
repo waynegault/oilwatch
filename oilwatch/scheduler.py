@@ -99,4 +99,3 @@ class OilWatchScheduler:
                 time.sleep(1)
         except KeyboardInterrupt:
             self.scheduler.shutdown(wait=False)
-

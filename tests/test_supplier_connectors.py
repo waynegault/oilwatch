@@ -107,7 +107,11 @@ class ValueOilsConnectorTests(unittest.TestCase):
 
 class HomeFuelsDirectConnectorTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.supplier = {"id": 2, "name": "HomeFuels Direct", "website": "https://homefuelsdirect.co.uk"}
+        self.supplier = {
+            "id": 2,
+            "name": "HomeFuels Direct",
+            "website": "https://homefuelsdirect.co.uk",
+        }
 
     def test_quote_extracts_pence_from_live_price_span(self) -> None:
         with patch("oilwatch.connectors.suppliers.homefuels_direct.httpx.Client") as Client:

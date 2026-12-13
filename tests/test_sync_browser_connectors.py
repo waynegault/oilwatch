@@ -177,7 +177,9 @@ class FakeSyncPlaywrightCM:
 
 
 def _patcher(page: FakePage):
-    return patch("playwright.sync_api.sync_playwright", side_effect=lambda: FakeSyncPlaywrightCM(page))
+    return patch(
+        "playwright.sync_api.sync_playwright", side_effect=lambda: FakeSyncPlaywrightCM(page)
+    )
 
 
 class FuelsoftConnectorTests(unittest.TestCase):
@@ -249,7 +251,9 @@ class RixBrowserConnectorTests(unittest.TestCase):
 
         self.assertEqual(result.status, "ok")
         self.assertEqual(result.source, "rix_browser")
-        self.assertEqual(result.raw_payload["results_url"], "https://fuelquote.rix.co.uk/your-quote/123")
+        self.assertEqual(
+            result.raw_payload["results_url"], "https://fuelquote.rix.co.uk/your-quote/123"
+        )
         # £1,274.18 for 1000L is the Standard option, not the £1,253.18 Economy.
         price_per_liter = result.price_per_liter
         assert price_per_liter is not None
@@ -333,7 +337,10 @@ class FuelsoftFormTests(unittest.TestCase):
         postcode, address, email = FakeElement(), FakeElement(), FakeElement()
         get_products, get_quote = FakeElement(), FakeElement()
         page = FakePage(
-            on_wait_response=(API_URL, [{"Total": 1146.6, "DeliveryOptionWeighting": "Standard Tanker"}]),
+            on_wait_response=(
+                API_URL,
+                [{"Total": 1146.6, "DeliveryOptionWeighting": "Standard Tanker"}],
+            ),
             elements={
                 "#btnEnterAddressManually": FakeElement(),
                 "#txtPostcode": postcode,
@@ -381,7 +388,10 @@ class FuelsoftFormTests(unittest.TestCase):
         refuse, later = FakeElement(fail_fill=True), FakeElement()
         page = FakePage(
             elements={"#txtPostcode": refuse, "#txtDelAdd1": later},
-            on_wait_response=(API_URL, [{"Total": 1146.6, "DeliveryOptionWeighting": "Standard Tanker"}]),
+            on_wait_response=(
+                API_URL,
+                [{"Total": 1146.6, "DeliveryOptionWeighting": "Standard Tanker"}],
+            ),
         )
 
         result = self._quote(page)

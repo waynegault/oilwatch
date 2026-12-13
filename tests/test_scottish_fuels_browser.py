@@ -136,7 +136,9 @@ class ScottishFuelsBrowserConnectorTests(unittest.TestCase):
         self.auth = MagicMock()
         for patcher in (
             patch("oilwatch.browser_auth.BrowserAuth", return_value=self.auth),
-            patch("oilwatch.connectors.suppliers.scottish_fuels_browser.time.sleep", return_value=None),
+            patch(
+                "oilwatch.connectors.suppliers.scottish_fuels_browser.time.sleep", return_value=None
+            ),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -371,6 +373,7 @@ class ScottishFuelsBrowserConnectorTests(unittest.TestCase):
         self.assertEqual(result.reason, "site_error")
         self.assertIn("Browser automation error", result.notes)
         self.auth.close.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

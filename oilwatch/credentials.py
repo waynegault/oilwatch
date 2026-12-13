@@ -322,6 +322,8 @@ def store_supplier_credentials(
     """Store credentials for a supplier."""
     manager = get_credential_manager()
     if supplier_name:
-        manager.set_credentials(supplier_key, password, email, f"Auto-generated for {supplier_name}")
+        manager.set_credentials(
+            supplier_key, password, email, f"Auto-generated for {supplier_name}"
+        )
     else:
         manager.set_credentials(supplier_key, password, email)

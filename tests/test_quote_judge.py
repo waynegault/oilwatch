@@ -199,9 +199,7 @@ class KeyTests(unittest.TestCase):
         ):
             self.assertEqual(quote_judge._key_from_windows_environment(), "from-registry")
 
-        self.assertEqual(
-            winreg.OpenKey.call_args.args, (winreg.HKEY_CURRENT_USER, "Environment")
-        )
+        self.assertEqual(winreg.OpenKey.call_args.args, (winreg.HKEY_CURRENT_USER, "Environment"))
         self.assertEqual(winreg.QueryValueEx.call_args.args[1], quote_judge.ENV_VAR)
 
     def test_a_missing_windows_key_is_none_rather_than_an_error(self) -> None:

@@ -14,7 +14,12 @@ from oilwatch.connectors.suppliers.boilerjuice import BoilerJuiceBrowserConnecto
 from oilwatch.connectors.suppliers.highland_fuels import HighlandFuelsConnector
 from tests.fake_async_page import FakeAsyncPage, FakeElement
 
-SUPPLIER = {"id": 6, "name": "Highland Fuels", "website": "https://www.highlandfuels.co.uk", "phone": "0800"}
+SUPPLIER = {
+    "id": 6,
+    "name": "Highland Fuels",
+    "website": "https://www.highlandfuels.co.uk",
+    "phone": "0800",
+}
 
 OFFERS_XML = (
     "<Offers>"
@@ -36,7 +41,9 @@ class HighlandFuelsTests(unittest.TestCase):
     def _quote(self, *, response=None, error=None, supplier=None):
         target = "oilwatch.connectors.suppliers.highland_fuels.request_with_retry"
         with patch(target, side_effect=error, return_value=response) as request:
-            result = HighlandFuelsConnector().quote(supplier or SUPPLIER, 1000, {"postcode": "AB00 0AA"})
+            result = HighlandFuelsConnector().quote(
+                supplier or SUPPLIER, 1000, {"postcode": "AB00 0AA"}
+            )
         return result, request
 
     def test_the_standard_offer_total_is_read(self) -> None:

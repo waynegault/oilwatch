@@ -36,8 +36,8 @@ _TIER_LITRES = 900
 #: page also carries a gas oil table, so the match is anchored on the heading).
 _TIER_TOTAL_RE = (
     r"Live\s*Heating\s*Oil\s*Prices[\s\S]{0,800}?Total\s*You\s*Pay"
-    r"[\s\S]{0,120}?£\s*[\d,]+\.\d{2}"      # the 500L column
-    r"[\s\S]{0,80}?£\s*([\d,]+\.\d{2})"     # the 900L column
+    r"[\s\S]{0,120}?£\s*[\d,]+\.\d{2}"  # the 500L column
+    r"[\s\S]{0,80}?£\s*([\d,]+\.\d{2})"  # the 900L column
 )
 
 

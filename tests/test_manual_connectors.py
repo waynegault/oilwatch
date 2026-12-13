@@ -64,6 +64,7 @@ class ManualQuoteTests(unittest.TestCase):
                 self.assertIn("1000", result.notes)
                 self.assertIsNone(result.price_per_liter)
 
+
 class ContactDetailTests(unittest.TestCase):
     def test_oilfast_says_its_quote_page_is_a_request_not_a_price(self) -> None:
         """``quote_by_request`` is not ``no_quote_page``, and Oilfast shows why.

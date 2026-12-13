@@ -60,7 +60,11 @@ class FakeGeo:
         self.coordinates = coordinates
 
     def geocode(self, query: str):
-        return (self.coordinates[0], self.coordinates[1], "Aberdeenshire") if self.coordinates else None
+        return (
+            (self.coordinates[0], self.coordinates[1], "Aberdeenshire")
+            if self.coordinates
+            else None
+        )
 
     def geocode_first(self, queries):
         for query in queries:
@@ -84,7 +88,9 @@ def _settings(**overrides: Any) -> Settings:
     return Settings(**base)
 
 
-def _service(client: FakeHttpClient, geo: FakeGeo | None = None, **overrides: Any) -> DiscoveryService:
+def _service(
+    client: FakeHttpClient, geo: FakeGeo | None = None, **overrides: Any
+) -> DiscoveryService:
     service = DiscoveryService(_settings(**overrides), geo or FakeGeo())
     service.client = client
     return service
@@ -102,7 +108,9 @@ class SearchTests(unittest.TestCase):
 
 class DiscoverTests(unittest.TestCase):
     def test_a_nearby_result_is_enriched_and_activated(self) -> None:
-        client = FakeHttpClient({"html.duckduckgo.com": SEARCH_HTML, "turriff-fuels.co.uk": SITE_HTML})
+        client = FakeHttpClient(
+            {"html.duckduckgo.com": SEARCH_HTML, "turriff-fuels.co.uk": SITE_HTML}
+        )
         results = _service(client).discover()
 
         self.assertEqual(len(results), 1)
@@ -116,7 +124,9 @@ class DiscoverTests(unittest.TestCase):
         self.assertIn("AB51 3AB", address)
 
     def test_an_ungeocodable_result_still_counts_when_it_looks_local(self) -> None:
-        client = FakeHttpClient({"html.duckduckgo.com": SEARCH_HTML, "turriff-fuels.co.uk": SITE_HTML})
+        client = FakeHttpClient(
+            {"html.duckduckgo.com": SEARCH_HTML, "turriff-fuels.co.uk": SITE_HTML}
+        )
         results = _service(client, FakeGeo(coordinates=None)).discover()
 
         self.assertEqual(len(results), 1)
@@ -127,7 +137,9 @@ class DiscoverTests(unittest.TestCase):
             def distance_miles(self, a, b) -> float:
                 return 500.0
 
-        client = FakeHttpClient({"html.duckduckgo.com": SEARCH_HTML, "turriff-fuels.co.uk": SITE_HTML})
+        client = FakeHttpClient(
+            {"html.duckduckgo.com": SEARCH_HTML, "turriff-fuels.co.uk": SITE_HTML}
+        )
         self.assertEqual(_service(client, FarGeo()).discover(), [])
 
     def test_an_enrichment_failure_is_noted_but_still_geocodes(self) -> None:

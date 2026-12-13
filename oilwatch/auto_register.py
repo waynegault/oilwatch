@@ -169,7 +169,7 @@ class AccountRegistrar:
         cookie_selectors = [
             'button:has-text("Accept"), button:has-text("Accept All"), button:has-text("OK")',
             'button[id*="accept"], button[class*="accept"]',
-            '.iubenda-cs-accept-btn, #iubenda-cs-accept-btn',
+            ".iubenda-cs-accept-btn, #iubenda-cs-accept-btn",
             '[aria-label*="accept"], [title*="accept"]',
         ]
 
@@ -185,7 +185,9 @@ class AccountRegistrar:
 
         # Try to close cookie banner
         try:
-            close_btn = await page.query_selector('.iubenda-cs-close, button[aria-label*="close"], .cookie-close')
+            close_btn = await page.query_selector(
+                '.iubenda-cs-close, button[aria-label*="close"], .cookie-close'
+            )
             if close_btn:
                 await close_btn.click(timeout=3000)
                 await page.wait_for_timeout(1000)
@@ -294,8 +296,7 @@ class AccountRegistrar:
             # below, in the finally, and a sentence written before then can only
             # be a guess about it. `credentials_stored` carries the answer.
             result["message"] = (
-                "Auto-registration encountered issues. Sign in manually if the "
-                "account was created."
+                "Auto-registration encountered issues. Sign in manually if the account was created."
             )
         finally:
             # Whatever happened, the account may exist now, so the password is
@@ -356,7 +357,10 @@ class AccountRegistrar:
         """Click the register button and read the outcome the page gives back."""
         button = await page.query_selector(form.register_button)
         if button is None:
-            return "manual_review", "Registration form found. Complete manually with stored credentials."
+            return (
+                "manual_review",
+                "Registration form found. Complete manually with stored credentials.",
+            )
 
         try:
             await button.click(timeout=5000)

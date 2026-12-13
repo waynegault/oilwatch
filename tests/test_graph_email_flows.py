@@ -241,9 +241,7 @@ class RefreshTokenCacheTests(unittest.TestCase):
             # As above: a temporary directory, not a path that depends on the
             # owner's cache directory existing.
             path.return_value = Path(directory) / "graph_token_cache_legacy_test.json"
-            path.return_value.write_text(
-                json.dumps({"refresh_token": "legacy"}), encoding="utf-8"
-            )
+            path.return_value.write_text(json.dumps({"refresh_token": "legacy"}), encoding="utf-8")
 
             self.assertEqual(_monitor()._load_refresh_token(), "legacy")
 
@@ -282,7 +280,9 @@ class TokenTests(unittest.TestCase):
     def test_interactive_login_prints_the_flow_message(self) -> None:
         monitor = _monitor()
         app = _msal_app(monitor)
-        app.initiate_device_flow.return_value = {"message": "Go to https://microsoft.com/devicelogin"}
+        app.initiate_device_flow.return_value = {
+            "message": "Go to https://microsoft.com/devicelogin"
+        }
         app.acquire_token_by_device_flow.return_value = {"refresh_token": "rt"}
 
         with (
@@ -373,9 +373,18 @@ class SweepTests(unittest.TestCase):
     def test_a_discount_only_reply_is_kept_for_its_code(self) -> None:
         db = FakeDb()
         offer = types.SimpleNamespace(
-            code="AUTUMN25", amount_gbp=25.0, min_litres=500, max_litres=None, expires_at=None, terms=""
+            code="AUTUMN25",
+            amount_gbp=25.0,
+            min_litres=500,
+            max_litres=None,
+            expires_at=None,
+            terms="",
         )
-        self._run(db, [_message(body={"contentType": "text", "content": "Use AUTUMN25"})], parse_discounts=[offer])
+        self._run(
+            db,
+            [_message(body={"contentType": "text", "content": "Use AUTUMN25"})],
+            parse_discounts=[offer],
+        )
 
         self.assertEqual(db.discounts[0]["code"], "AUTUMN25")
         self.assertEqual(db.quotes, [])
@@ -389,7 +398,9 @@ class SweepTests(unittest.TestCase):
         because parsing always runs before the clearing.
         """
         db = FakeDb()
-        self._run(db, [_message(body={"contentType": "text", "content": "Thanks for your enquiry"})])
+        self._run(
+            db, [_message(body={"contentType": "text", "content": "Thanks for your enquiry"})]
+        )
         self.assertEqual(db.marked, [])
         self.delete_mock.assert_called_once_with({"access_token": "a"}, "m1")
 

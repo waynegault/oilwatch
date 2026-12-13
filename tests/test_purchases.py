@@ -26,7 +26,10 @@ class PurchaseRecordingTests(AppTestCase):
         self.app.init()
         for name, website in (
             ("Scottish Fuels", "https://quote.scottishfuels.co.uk/quote/"),
-            ("HomeFuels Direct", "https://homefuelsdirect.co.uk/home/heating-oil-prices/aberdeenshire"),
+            (
+                "HomeFuels Direct",
+                "https://homefuelsdirect.co.uk/home/heating-oil-prices/aberdeenshire",
+            ),
         ):
             self._add_supplier(name, website)
         self.ids = {
@@ -99,12 +102,16 @@ class PurchaseRecordingTests(AppTestCase):
         self.assertEqual(recorded["total_price"], 1100.50)
 
     def test_the_quantity_overrides_the_usual_order(self) -> None:
-        recorded = self.app.record_purchase("Scottish Fuels", quantity_liters=500, price_per_liter=1.20)
+        recorded = self.app.record_purchase(
+            "Scottish Fuels", quantity_liters=500, price_per_liter=1.20
+        )
         self.assertEqual(recorded["quantity_liters"], 500)
         self.assertEqual(recorded["total_price"], 600.0)
 
     def test_the_code_is_optional(self) -> None:
-        self.assertIsNone(self.app.record_purchase("Scottish Fuels", price_per_liter=1.1144)["discount_code"])
+        self.assertIsNone(
+            self.app.record_purchase("Scottish Fuels", price_per_liter=1.1144)["discount_code"]
+        )
 
     def test_a_purchase_without_a_price_is_refused(self) -> None:
         with self.assertRaises(ValueError) as caught:

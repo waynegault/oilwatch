@@ -230,9 +230,7 @@ class AnalyticsService:
         snapshot: Fueltool's UK average is context for the market, not a
         participant in it.
         """
-        market_quotes = [
-            quote for quote in quotes if quote.get("source") not in BENCHMARK_SOURCES
-        ]
+        market_quotes = [quote for quote in quotes if quote.get("source") not in BENCHMARK_SOURCES]
         daily = AnalyticsService._daily_cheapest(market_quotes)
         if not daily:
             return {
@@ -257,9 +255,7 @@ class AnalyticsService:
         if previous_day is not None:
             for name, series in AnalyticsService._daily_by_supplier(market_quotes).items():
                 if latest_day in series and previous_day in series:
-                    change_by_supplier[name] = round(
-                        series[latest_day] - series[previous_day], 4
-                    )
+                    change_by_supplier[name] = round(series[latest_day] - series[previous_day], 4)
 
         latest_change: float | None = None
         direction = "stable"
@@ -314,8 +310,7 @@ class AnalyticsService:
             )
         if compared:
             return (
-                f"{cheapest_bit}. Quotes are little changed across {suppliers} "
-                f"quoting both days."
+                f"{cheapest_bit}. Quotes are little changed across {suppliers} quoting both days."
             )
         return f"{cheapest_bit}. Not enough quotes to call a direction."
 

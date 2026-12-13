@@ -256,7 +256,9 @@ class Database:
             # working, and every row already there is a supplier.
             supplier_columns = {row["name"] for row in conn.execute("PRAGMA table_info(suppliers)")}
             if "kind" not in supplier_columns:
-                conn.execute("ALTER TABLE suppliers ADD COLUMN kind TEXT NOT NULL DEFAULT 'supplier'")
+                conn.execute(
+                    "ALTER TABLE suppliers ADD COLUMN kind TEXT NOT NULL DEFAULT 'supplier'"
+                )
             # `covers_through` arrived after the first release, and its absence is
             # meaningful rather than a gap to backfill: a verdict stored before the
             # column existed settled the mail that was in the mailbox then, so its
@@ -500,9 +502,7 @@ class Database:
             rows = conn.execute(query).fetchall()
         return [self._supplier_row_to_dict(row) for row in rows]
 
-    def find_duplicate_suppliers(
-        self, include_inactive: bool = False
-    ) -> list[dict[str, Any]]:
+    def find_duplicate_suppliers(self, include_inactive: bool = False) -> list[dict[str, Any]]:
         """Suppliers that name or mail the same supplier as another row.
 
         Active rows by default, because two live rows are the fault worth
@@ -510,9 +510,7 @@ class Database:
         deactivated by hand rather than removed. Reporting only — nothing here
         merges or deletes, see :mod:`oilwatch.supplier_integrity`.
         """
-        return duplicate_supplier_groups(
-            self.list_suppliers(include_inactive=include_inactive)
-        )
+        return duplicate_supplier_groups(self.list_suppliers(include_inactive=include_inactive))
 
     def get_supplier(self, supplier_id: int) -> dict[str, Any] | None:
         with closing(self.connect()) as conn:
@@ -668,9 +666,7 @@ class Database:
             ).fetchall()
         return [dict(row) for row in rows]
 
-    def create_refresh_job(
-        self, job_id: str, started_at: str, started_by: str, total: int
-    ) -> None:
+    def create_refresh_job(self, job_id: str, started_at: str, started_by: str, total: int) -> None:
         """Record a detached sweep before its process is spawned.
 
         Created by the caller rather than the worker, so the id it returns is
@@ -1123,7 +1119,5 @@ class Database:
     @staticmethod
     def _supplier_row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
         data = dict(row)
-        data["connector_config"] = parse_connector_config(
-            data.pop("connector_config_json")
-        )
+        data["connector_config"] = parse_connector_config(data.pop("connector_config_json"))
         return data

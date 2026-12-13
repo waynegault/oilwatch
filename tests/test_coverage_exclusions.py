@@ -46,7 +46,13 @@ def _ellipsis_bodies() -> list[tuple[Path, int, bool, str]]:
     for path in sorted(PACKAGE.rglob("*.py")):
         text = path.read_text(encoding="utf-8")
         lines = text.splitlines()
-        _walk(ast.parse(text, filename=str(path)), in_protocol=False, path=path, lines=lines, found=found)
+        _walk(
+            ast.parse(text, filename=str(path)),
+            in_protocol=False,
+            path=path,
+            lines=lines,
+            found=found,
+        )
     return found
 
 
@@ -84,7 +90,11 @@ class EllipsisIsADeclarationTests(unittest.TestCase):
             "no ellipsis bodies found at all: the scan, not the package, is wrong",
         )
 
-        stray = [f"{path.relative_to(ROOT)}:{line} {text}" for path, line, in_protocol, text in bodies if not in_protocol]
+        stray = [
+            f"{path.relative_to(ROOT)}:{line} {text}"
+            for path, line, in_protocol, text in bodies
+            if not in_protocol
+        ]
         self.assertEqual(
             stray,
             [],

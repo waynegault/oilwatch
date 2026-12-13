@@ -281,12 +281,8 @@ class CarnegieFuelsReplyTests(unittest.TestCase):
         self.assertAlmostEqual(inclusive_total(inc_vat, 1000), 1206.98, delta=0.06)
 
     def test_the_reply_domain_maps_to_the_supplier(self) -> None:
-        self.assertEqual(
-            supplier_fragment_for("carnegiefuels.co.uk"), "carnegiefuels.co.uk"
-        )
-        self.assertEqual(
-            supplier_fragment_for("sales.carnegiefuels.co.uk"), "carnegiefuels.co.uk"
-        )
+        self.assertEqual(supplier_fragment_for("carnegiefuels.co.uk"), "carnegiefuels.co.uk")
+        self.assertEqual(supplier_fragment_for("sales.carnegiefuels.co.uk"), "carnegiefuels.co.uk")
 
 
 class _Response:
@@ -365,7 +361,10 @@ class GraphSweepRerunTests(unittest.TestCase):
             "receivedDateTime": received,
             "from": {"emailAddress": {"address": "sales@rix.co.uk"}},
             "subject": "Your latest heating oil quote from Rix",
-            "body": {"contentType": "text", "content": "Price per litre 110.35 Total cost £1158.68"},
+            "body": {
+                "contentType": "text",
+                "content": "Price per litre 110.35 Total cost £1158.68",
+            },
         }
 
     def _sweep(
@@ -395,9 +394,11 @@ class GraphSweepRerunTests(unittest.TestCase):
             deleted_urls.append(url)
             return _Response({})
 
-        with patch("oilwatch.graph_email.httpx.get", side_effect=fake_get), patch(
-            "oilwatch.graph_email.httpx.delete", side_effect=fake_delete
-        ), patch("oilwatch.graph_email.fuel_mail_probability", self.judge_mock):
+        with (
+            patch("oilwatch.graph_email.httpx.get", side_effect=fake_get),
+            patch("oilwatch.graph_email.httpx.delete", side_effect=fake_delete),
+            patch("oilwatch.graph_email.fuel_mail_probability", self.judge_mock),
+        ):
             recorded = self.monitor.run(self.app)
         return recorded, deleted_urls
 
@@ -616,6 +617,7 @@ class GraphSweepRerunTests(unittest.TestCase):
         one pass must produce one call, and the next pass must ask nothing at all
         because the verdict is stored.
         """
+
         def body(text: str) -> dict:
             return {"contentType": "text", "content": text}
 
@@ -650,6 +652,7 @@ class GraphSweepRerunTests(unittest.TestCase):
         exists for - was never even asked about: its sender's earlier newsletter
         had already answered for it. Mail arriving afterwards is judged afresh.
         """
+
         def body(text: str) -> dict:
             return {"contentType": "text", "content": text}
 
@@ -691,6 +694,7 @@ class GraphSweepRerunTests(unittest.TestCase):
         already stored and already acted on, so later mail from it is named
         without a call.
         """
+
         def body(text: str) -> dict:
             return {"contentType": "text", "content": text}
 
@@ -720,6 +724,7 @@ class GraphSweepRerunTests(unittest.TestCase):
         per-sender cache exists to avoid. The same message, seen again, is
         covered; the newer one beside it is not.
         """
+
         def body(text: str) -> dict:
             return {"contentType": "text", "content": text}
 
@@ -738,9 +743,7 @@ class GraphSweepRerunTests(unittest.TestCase):
         # Both are visible now: the one already judged, and the newer one.
         self._sweep([later, first], [], judgement=0.02)
 
-        self.assertEqual(
-            self.judge_mock.call_count, 1, "only the mail the verdict did not cover"
-        )
+        self.assertEqual(self.judge_mock.call_count, 1, "only the mail the verdict did not cover")
 
     def test_mail_with_no_sender_domain_is_never_judged(self) -> None:
         """No domain means nothing to name and nowhere to keep the answer.
@@ -945,9 +948,10 @@ class MessageReceivedTests(unittest.TestCase):
             {"receivedDateTime": 42},
             {},
         ):
-            with self.subTest(message=message), self.assertLogs(
-                "oilwatch.graph_email", level="WARNING"
-            ) as captured:
+            with (
+                self.subTest(message=message),
+                self.assertLogs("oilwatch.graph_email", level="WARNING") as captured,
+            ):
                 before = utcnow_naive()
                 received = message_received(message)
 

@@ -11,13 +11,13 @@ from oilwatch.models import QuoteResult
 class RixConnector(BaseConnector):
     """
     Rix connector.
-    
+
     Rix has a "Get your fuel quote here" online tool.
     Aberdeen depot specific contact available.
-    
+
     Quote mechanism: Online quote tool or direct depot contact
     """
-    
+
     def __init__(self) -> None:
         # Manual contact only: there is no price page to fetch, so no HTTP client
         # is built. An unused one here would just leak a connection pool, since
@@ -29,7 +29,7 @@ class RixConnector(BaseConnector):
         self.general_phone = "0800 542 4207"
         self.aberdeen_email = "montsales@rix.co.uk"
         self.general_email = "sales@rix.co.uk"
-    
+
     def quote(
         self,
         supplier: dict[str, Any],
@@ -38,12 +38,12 @@ class RixConnector(BaseConnector):
     ) -> QuoteResult:
         """
         Get a quote from Rix.
-        
+
         Strategy: Provide structured contact information for quote request.
         The online quote tool requires interactive form completion.
         """
         postcode = context.get("postcode", "")
-        
+
         return QuoteResult(
             supplier_id=int(supplier["id"]),
             supplier_name=supplier["name"],
@@ -64,7 +64,7 @@ class RixConnector(BaseConnector):
                 "depot_url": self.aberdeen_url,
             },
         )
-    
+
     def _build_quote_instructions(self, quantity_liters: int, postcode: str) -> str:
         """Build detailed instructions for obtaining a quote."""
         return (
@@ -85,4 +85,3 @@ class RixConnector(BaseConnector):
             f"- Over 30,000 homes supplied across Scotland\n"
             f"- Online quote tool: 'Get your fuel quote here'"
         )
-    

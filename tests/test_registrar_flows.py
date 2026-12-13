@@ -76,7 +76,10 @@ class RegistrarFlowTests(unittest.TestCase):
 
     def test_scottish_fuels_reports_a_confirmed_registration(self) -> None:
         page = FakeAsyncPage(
-            elements=[REGISTER_BUTTON, (".woocommerce-message", FakeElement(text="Your account has been created"))]
+            elements=[
+                REGISTER_BUTTON,
+                (".woocommerce-message", FakeElement(text="Your account has been created")),
+            ]
         )
         self.assertEqual(self._register("register_scottish_fuels", page)["status"], "registered")
 
@@ -99,7 +102,9 @@ class RegistrarFlowTests(unittest.TestCase):
 
     def test_scottish_fuels_follows_the_register_link_when_one_is_offered(self) -> None:
         link, button = FakeElement(), FakeElement(tag="BUTTON")
-        page = FakeAsyncPage(elements=[('a:has-text("Sign Up")', link), ('name="register"', button)])
+        page = FakeAsyncPage(
+            elements=[('a:has-text("Sign Up")', link), ('name="register"', button)]
+        )
 
         self._register("register_scottish_fuels", page)
 
@@ -108,7 +113,9 @@ class RegistrarFlowTests(unittest.TestCase):
 
     def test_scottish_fuels_survives_a_register_link_that_will_not_click(self) -> None:
         link, button = FakeElement(click_raises=True), FakeElement(tag="BUTTON")
-        page = FakeAsyncPage(elements=[('a:has-text("Sign Up")', link), ('name="register"', button)])
+        page = FakeAsyncPage(
+            elements=[('a:has-text("Sign Up")', link), ('name="register"', button)]
+        )
 
         self.assertEqual(self._register("register_scottish_fuels", page)["status"], "manual_review")
 
@@ -223,7 +230,9 @@ class CookieBannerTests(unittest.TestCase):
         self.assertEqual(close_btn.clicked, 1)
 
     def test_a_close_button_that_will_not_click_is_not_fatal(self) -> None:
-        page = FakeAsyncPage(elements=[(".iubenda-cs-close", FakeElement(tag="BUTTON", click_raises=True))])
+        page = FakeAsyncPage(
+            elements=[(".iubenda-cs-close", FakeElement(tag="BUTTON", click_raises=True))]
+        )
 
         self._accept(page)  # must not raise
 

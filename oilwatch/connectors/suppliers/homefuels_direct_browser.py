@@ -38,7 +38,7 @@ _LIVE_PRICE_RE = r'id=["\']?currentLivePrice["\']?[^>]*>\s*(\d+(?:\.\d{1,2})?)\s
 #: pattern stopping at the whole pence reads that as 87p — a fifth of the real
 #: price — because the leading digits are simply skipped. The HTTP connector's
 #: equivalent pattern carries the same group for the same reason.
-_PENCE_PER_LITRE = r'(\d{2,3}(?:\.\d{1,2})?)\s*pence\s*per\s*litre'
+_PENCE_PER_LITRE = r"(\d{2,3}(?:\.\d{1,2})?)\s*pence\s*per\s*litre"
 
 
 class HomeFuelsDirectBrowserConnector(BrowserConnector):
@@ -146,7 +146,7 @@ class HomeFuelsDirectBrowserConnector(BrowserConnector):
             patterns = [
                 _LIVE_PRICE_RE,
                 _PENCE_PER_LITRE,
-                r'UK\s*Average.*?(\d{2,3}(?:\.\d{1,2})?)\s*pence',
+                r"UK\s*Average.*?(\d{2,3}(?:\.\d{1,2})?)\s*pence",
             ]
 
             for pattern in patterns:

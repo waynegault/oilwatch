@@ -404,7 +404,9 @@ class ValueOilsBrowserConnectorTests(unittest.TestCase):
         "111.10p £1,217.45 Buy Now"
     )
 
-    def _page(self, *, content: str | None = None, email: FakeElement | None = None) -> FakeAsyncPage:
+    def _page(
+        self, *, content: str | None = None, email: FakeElement | None = None
+    ) -> FakeAsyncPage:
         return FakeAsyncPage(
             content=self.QUICK_QUOTE if content is None else content,
             elements=[
@@ -560,7 +562,9 @@ class HomeFuelsDirectBrowserConnectorTests(unittest.TestCase):
     def test_falls_back_to_http_when_no_price_is_shown(self) -> None:
         sentinel = object()
         with patch.object(
-            HomeFuelsDirectBrowserConnector, "_fallback_to_http", new=AsyncMock(return_value=sentinel)
+            HomeFuelsDirectBrowserConnector,
+            "_fallback_to_http",
+            new=AsyncMock(return_value=sentinel),
         ) as fallback:
             result = _quote(self.connector, FakeAsyncPage(content="<html>no price</html>"))
         fallback.assert_awaited_once()
@@ -588,7 +592,9 @@ class HomeFuelsDirectBrowserConnectorTests(unittest.TestCase):
 
         page.goto = boom
         with patch.object(
-            HomeFuelsDirectBrowserConnector, "_fallback_to_http", new=AsyncMock(return_value=sentinel)
+            HomeFuelsDirectBrowserConnector,
+            "_fallback_to_http",
+            new=AsyncMock(return_value=sentinel),
         ) as fallback:
             result = _quote(self.connector, page)
 
@@ -602,7 +608,9 @@ class HomeFuelsDirectBrowserConnectorTests(unittest.TestCase):
         sentinel = object()
         page = FakeAsyncPage(elements=[("#currentLivePrice", FakeElement(text="Loading…"))])
         with patch.object(
-            HomeFuelsDirectBrowserConnector, "_fallback_to_http", new=AsyncMock(return_value=sentinel)
+            HomeFuelsDirectBrowserConnector,
+            "_fallback_to_http",
+            new=AsyncMock(return_value=sentinel),
         ) as fallback:
             result = _quote(self.connector, page)
 

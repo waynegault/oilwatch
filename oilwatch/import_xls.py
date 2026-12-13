@@ -41,8 +41,7 @@ def _normalise(name: str) -> str:
 def _supplier_id_map(db: Database) -> dict[str, int]:
     """Map normalised supplier name -> DB supplier id."""
     return {
-        _normalise(row["name"]): int(row["id"])
-        for row in db.list_suppliers(include_inactive=True)
+        _normalise(row["name"]): int(row["id"]) for row in db.list_suppliers(include_inactive=True)
     }
 
 

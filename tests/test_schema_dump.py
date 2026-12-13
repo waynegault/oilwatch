@@ -17,9 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _load_dump_schema():
-    spec = importlib.util.spec_from_file_location(
-        "dump_schema", ROOT / "tools" / "dump_schema.py"
-    )
+    spec = importlib.util.spec_from_file_location("dump_schema", ROOT / "tools" / "dump_schema.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

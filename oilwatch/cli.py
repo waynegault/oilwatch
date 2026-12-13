@@ -79,7 +79,9 @@ def build_parser() -> argparse.ArgumentParser:
     purchase.add_argument("supplier", help='Supplier name or id, e.g. "Scottish Fuels"')
     purchase.add_argument("--price-per-liter", type=float, help="Price paid, GBP/L inc VAT")
     purchase.add_argument("--total", type=float, help="Total paid, if that is what you know")
-    purchase.add_argument("--litres", type=int, default=None, help="Quantity; defaults to the usual order")
+    purchase.add_argument(
+        "--litres", type=int, default=None, help="Quantity; defaults to the usual order"
+    )
     purchase.add_argument("--code", default=None, help="Discount code used, if any")
     purchase.add_argument("--reference", default=None, help="Supplier order reference")
     purchase.add_argument("--notes", default="")
@@ -102,7 +104,9 @@ def build_parser() -> argparse.ArgumentParser:
     auto_register.add_argument("--name", default=contact.name, help="Full name")
     auto_register.add_argument("--email", default=contact.email, help="Email address")
     auto_register.add_argument("--phone", default=contact.phone, help="Phone number")
-    auto_register.add_argument("--address", default=None, help="Address (defaults to the configured home)")
+    auto_register.add_argument(
+        "--address", default=None, help="Address (defaults to the configured home)"
+    )
     auto_register.add_argument("--postcode", default=contact.postcode, help="Postcode")
     auto_register.add_argument("--visible", action="store_true", help="Show browser (non-headless)")
     auto_register.add_argument("--output", default="", help="Save results to file")
@@ -118,7 +122,9 @@ def build_parser() -> argparse.ArgumentParser:
     submit.add_argument("--email", default=contact.email, help="Email address")
     submit.add_argument("--phone", default=contact.phone, help="Phone number")
     submit.add_argument("--postcode", default=contact.postcode, help="Delivery postcode")
-    submit.add_argument("--address", default=None, help="Delivery address (defaults to the configured home)")
+    submit.add_argument(
+        "--address", default=None, help="Delivery address (defaults to the configured home)"
+    )
     submit.add_argument("--quantity-liters", type=int, default=1000, help="Quantity in litres")
     submit.add_argument(
         "--suppliers",

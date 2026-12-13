@@ -60,6 +60,7 @@ def _get_app() -> OilWatchApp:
         _app = OilWatchApp(ROOT)
     return _app
 
+
 # Tool annotations. MCP defaults are the pessimistic ones (destructiveHint=True,
 # openWorldHint=True), so a client that gates on annotations - OpenClaw prompts
 # for approval on every unannotated call - needs them stated explicitly.

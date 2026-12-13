@@ -247,15 +247,17 @@ class ScottishFuelsBrowserConnector(BaseConnector):
         # before the asked-for figure: when the full quote row could not be
         # parsed, the control still says what the site was asked to price, and
         # the page clamps it.
-        quoted_quantity = int(
-            (quoted or {}).get("quantity") or typed_quantity or quantity_liters
-        )
+        quoted_quantity = int((quoted or {}).get("quantity") or typed_quantity or quantity_liters)
         if quoted and quoted["inc_vat_total"] > 0:
             total_price = quoted["inc_vat_total"]
             price_per_liter = round(total_price / quoted_quantity, 4)
         else:
             price_per_liter, total_price = inclusive_price_and_total(ex_vat_price, quoted_quantity)
-        sku_note = "" if chosen_sku == configured_sku else f" (configured {configured_sku}, used {chosen_sku})"
+        sku_note = (
+            ""
+            if chosen_sku == configured_sku
+            else f" (configured {configured_sku}, used {chosen_sku})"
+        )
         basis = f"{quoted_quantity}L"
         if quoted_quantity != quantity_liters:
             basis += f" (asked for {quantity_liters}L; the site quoted {quoted_quantity}L)"
@@ -342,7 +344,12 @@ class ScottishFuelsBrowserConnector(BaseConnector):
     @staticmethod
     def is_logged_in(body_text: str) -> bool:
         lowered = body_text.lower()
-        return "logout" in lowered or "welcome" in lowered or "your quote" in lowered or "quote details" in lowered
+        return (
+            "logout" in lowered
+            or "welcome" in lowered
+            or "your quote" in lowered
+            or "quote details" in lowered
+        )
 
     @staticmethod
     def parse_ppl(text: str) -> float | None:
@@ -352,7 +359,9 @@ class ScottishFuelsBrowserConnector(BaseConnector):
         form "101.03p (Excl. VAT)". Returns the cheapest if several appear.
         """
         values = []
-        for m in re.finditer(r"(\d+(?:\.\d{1,2})?)p(?:\s*per\s*litre)?\s*\(Excl\.?\s*VAT\)", text, re.IGNORECASE):
+        for m in re.finditer(
+            r"(\d+(?:\.\d{1,2})?)p(?:\s*per\s*litre)?\s*\(Excl\.?\s*VAT\)", text, re.IGNORECASE
+        ):
             values.append(float(m.group(1)))
         if not values:
             return None
@@ -416,11 +425,13 @@ class ScottishFuelsBrowserConnector(BaseConnector):
         from selenium.webdriver.common.by import By
 
         wait_until(
-            lambda: self.is_login_page(driver.current_url)
-            or bool(
-                driver.find_elements(
-                    By.CSS_SELECTOR,
-                    "input[name='productSelection'], input[name='quantity']",
+            lambda: (
+                self.is_login_page(driver.current_url)
+                or bool(
+                    driver.find_elements(
+                        By.CSS_SELECTOR,
+                        "input[name='productSelection'], input[name='quantity']",
+                    )
                 )
             ),
             what="the Scottish Fuels quote form",
@@ -434,8 +445,10 @@ class ScottishFuelsBrowserConnector(BaseConnector):
         other way this ends, and is reported by the caller.
         """
         wait_until(
-            lambda: self.is_login_page(driver.current_url)
-            or self.parse_ppl(self._body_text(driver)) is not None,
+            lambda: (
+                self.is_login_page(driver.current_url)
+                or self.parse_ppl(self._body_text(driver)) is not None
+            ),
             what="the Scottish Fuels quote result",
         )
 

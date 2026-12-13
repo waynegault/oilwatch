@@ -61,6 +61,7 @@ def _quote_all_summary(records: list[dict[str, Any]]) -> str:
     it came from, because a price in a console with no way to act on it is half
     an answer.
     """
+
     def source_of(record: dict[str, Any]) -> str:
         return str(record.get("source") or "")
 
@@ -158,17 +159,11 @@ def _require_a_contact(args: argparse.Namespace) -> Contact:
     defaults — ``contact.json`` or the ``OILWATCH_*`` variables — so an install
     that has configured neither gets a sentence rather than six blank forms.
     """
-    contact = Contact(
-        name=args.name, email=args.email, phone=args.phone, postcode=args.postcode
-    )
+    contact = Contact(name=args.name, email=args.email, phone=args.phone, postcode=args.postcode)
     if not contact.is_complete:
         # `is_complete` is name, email and postcode: what every form below asks
         # for, and what a supplier needs to answer.
-        missing = [
-            field
-            for field in ("name", "email", "postcode")
-            if not getattr(contact, field)
-        ]
+        missing = [field for field in ("name", "email", "postcode") if not getattr(contact, field)]
         raise CliError(
             "Error: the enquiry needs a name, an email and a postcode; nothing is "
             f"configured or passed for: {', '.join(missing)}. Set them in "
@@ -395,9 +390,7 @@ def _record_submitted_requests(
         id_by_name[supplier.get("name")] = supplier["id"]
     for result in submitted:
         record = form_of.get(result.get("supplier")) or {}
-        supplier_id = id_by_website.get(record.get("website")) or id_by_name.get(
-            record.get("name")
-        )
+        supplier_id = id_by_website.get(record.get("website")) or id_by_name.get(record.get("name"))
         if supplier_id is None:
             continue
         app.db.record_quote_request(
@@ -562,8 +555,7 @@ def _cmd_login_email(app: OilWatchApp, args: argparse.Namespace) -> None:
     result = GraphEmailMonitor().interactive_login()
     if "access_token" not in result:
         raise CliError(
-            "Authentication failed: "
-            f"{result.get('error_description', result.get('error', result))}"
+            f"Authentication failed: {result.get('error_description', result.get('error', result))}"
         )
     print("Email authentication successful - token cached.")
 

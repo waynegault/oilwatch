@@ -37,7 +37,9 @@ def _load_build_explorer():
 build_explorer = _load_build_explorer()
 
 
-def quote(name: str, price: float, *, effective: float | None = None, kind: str = "supplier") -> dict:
+def quote(
+    name: str, price: float, *, effective: float | None = None, kind: str = "supplier"
+) -> dict:
     return {
         "name": name,
         "price_per_liter": price,
@@ -98,7 +100,9 @@ class RankForDisplayTests(unittest.TestCase):
             quote("ValueOils", 1.2000, effective=1.1700),
         ]
 
-        self.assertEqual(names(build_explorer.rank_for_display(rows)), ["ValueOils", "HomeFuels Direct"])
+        self.assertEqual(
+            names(build_explorer.rank_for_display(rows)), ["ValueOils", "HomeFuels Direct"]
+        )
 
     def test_a_benchmark_sorts_last_however_cheap(self) -> None:
         """Fueltool's UK average is usually below every real quote.

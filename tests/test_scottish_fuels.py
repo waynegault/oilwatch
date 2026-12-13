@@ -17,7 +17,9 @@ class LoginPageDetectionTests(unittest.TestCase):
     """
 
     def test_login_redirect_is_detected(self) -> None:
-        self.assertTrue(Connector.is_login_page("https://quote.scottishfuels.co.uk/customer/account/login/"))
+        self.assertTrue(
+            Connector.is_login_page("https://quote.scottishfuels.co.uk/customer/account/login/")
+        )
         self.assertTrue(
             Connector.is_login_page(
                 "https://quote.scottishfuels.co.uk/customer/account/login/referer/aHR0cHM6"
@@ -29,7 +31,9 @@ class LoginPageDetectionTests(unittest.TestCase):
 
         Matching that bare prefix reported a working session as unauthenticated.
         """
-        self.assertFalse(Connector.is_login_page("https://quote.scottishfuels.co.uk/customer/account/"))
+        self.assertFalse(
+            Connector.is_login_page("https://quote.scottishfuels.co.uk/customer/account/")
+        )
 
     def test_quote_page_is_not_treated_as_login(self) -> None:
         self.assertFalse(Connector.is_login_page("https://quote.scottishfuels.co.uk/quote/"))
@@ -42,7 +46,11 @@ class LoginPageDetectionTests(unittest.TestCase):
 class ProductSkuChoiceTests(unittest.TestCase):
     """The supplier renumbers the fuel-type radios, so selection must adapt."""
 
-    OPTIONS: ClassVar[dict[str, str]] = {"451": "Premium Kerosene", "418": "Heating Oil", "555": "Diesel"}
+    OPTIONS: ClassVar[dict[str, str]] = {
+        "451": "Premium Kerosene",
+        "418": "Heating Oil",
+        "555": "Diesel",
+    }
 
     def test_configured_sku_wins_when_present(self) -> None:
         self.assertEqual(Connector.choose_product_sku("418", self.OPTIONS), "418")

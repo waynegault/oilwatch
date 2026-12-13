@@ -229,10 +229,7 @@ def build(source: Path, target: Path) -> dict[str, int]:
                 placeholders = ", ".join("?" * len(columns))
                 snapshot.executemany(
                     f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders})",
-                    [
-                        tuple(scrub(row[column], replacements) for column in columns)
-                        for row in rows
-                    ],
+                    [tuple(scrub(row[column], replacements) for column in columns) for row in rows],
                 )
                 written[table] = len(rows)
                 # Indexes make the snapshot queryable the way the live database is.
@@ -259,7 +256,8 @@ def build(source: Path, target: Path) -> dict[str, int]:
                     (
                         "redacted",
                         "; ".join(
-                            f"{table}.{column}: {why}" for (table, column), why in WITHHELD_VALUES.items()
+                            f"{table}.{column}: {why}"
+                            for (table, column), why in WITHHELD_VALUES.items()
                         ),
                     ),
                     (
@@ -304,8 +302,7 @@ def leftovers(source: Path, target: Path, replacements: list[tuple[str, str]]) -
     snapshot = sqlite3.connect(f"file:{target}?mode=ro", uri=True)
     snapshot.row_factory = sqlite3.Row
     tables = [
-        row["name"]
-        for row in snapshot.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        row["name"] for row in snapshot.execute("SELECT name FROM sqlite_master WHERE type='table'")
     ]
     for table in tables:
         for column in (row["name"] for row in snapshot.execute(f"PRAGMA table_info({table})")):

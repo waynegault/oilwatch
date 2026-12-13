@@ -55,8 +55,9 @@ class FetchBrentSeriesTests(unittest.TestCase):
         response = Mock()
         response.content = b"fake"
 
-        with patch("oilwatch.brent.httpx.get", return_value=response) as get, patch(
-            "oilwatch.brent.xlrd.open_workbook", return_value=FakeBook(rows)
+        with (
+            patch("oilwatch.brent.httpx.get", return_value=response) as get,
+            patch("oilwatch.brent.xlrd.open_workbook", return_value=FakeBook(rows)),
         ):
             series = fetch_brent_series()
 

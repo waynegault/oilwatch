@@ -78,11 +78,16 @@ class DiscoveryService:
                 if domain in candidates:
                     continue
                 self._enrich_candidate(candidate, home)
-                if candidate.distance_miles is not None and candidate.distance_miles <= self.settings.radius_miles:
+                if (
+                    candidate.distance_miles is not None
+                    and candidate.distance_miles <= self.settings.radius_miles
+                ):
                     candidate.status = "active"
                 elif candidate.distance_miles is None and self._appears_local(candidate):
                     candidate.status = "active"
-                    candidate.notes = (candidate.notes + " " if candidate.notes else "") + "Distance not geocoded; accepted from local search context."
+                    candidate.notes = (
+                        candidate.notes + " " if candidate.notes else ""
+                    ) + "Distance not geocoded; accepted from local search context."
                 candidates[domain] = candidate
         return [candidate for candidate in candidates.values() if candidate.status == "active"]
 
@@ -150,7 +155,9 @@ class DiscoveryService:
         )
         if not geocode:
             if page_text:
-                candidate.notes = (candidate.notes + " " if candidate.notes else "") + "Could not geocode supplier."
+                candidate.notes = (
+                    candidate.notes + " " if candidate.notes else ""
+                ) + "Could not geocode supplier."
             return
 
         candidate.latitude = geocode[0]
@@ -163,7 +170,10 @@ class DiscoveryService:
         )
 
     def _is_excluded_domain(self, domain: str) -> bool:
-        return any(domain == excluded or domain.endswith(f".{excluded}") for excluded in self.settings.excluded_domains)
+        return any(
+            domain == excluded or domain.endswith(f".{excluded}")
+            for excluded in self.settings.excluded_domains
+        )
 
     @staticmethod
     def _unwrap_duckduckgo_url(url: str) -> str:

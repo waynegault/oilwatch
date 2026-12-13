@@ -11,7 +11,7 @@ from oilwatch.models import QuoteResult
 class OilfastConnector(BaseConnector):
     """
     Oilfast Insch connector.
-    
+
     This supplier uses an enquiry form (no instant pricing).
     Requires: Full Name, Phone, Email, Postcode, Address, Message
     Response time: Usually within 24 hours
@@ -29,7 +29,7 @@ class OilfastConnector(BaseConnector):
         self.phone = "01464 635999"
         self.general_phone = "03302 320 104"
         self.email = "insch@oilfast.co.uk"
-    
+
     def quote(
         self,
         supplier: dict[str, Any],
@@ -38,12 +38,12 @@ class OilfastConnector(BaseConnector):
     ) -> QuoteResult:
         """
         Get a quote from Oilfast Insch.
-        
+
         Strategy: This supplier requires manual contact.
         Return structured information for manual quote request.
         """
         postcode = context.get("postcode", "")
-        
+
         # Return manual action required with full contact details
         return QuoteResult(
             supplier_id=int(supplier["id"]),
@@ -65,7 +65,7 @@ class OilfastConnector(BaseConnector):
                 "enquiry_url": self.enquiry_url,
             },
         )
-    
+
     def _build_quote_instructions(self, quantity_liters: int, postcode: str) -> str:
         """Build detailed instructions for obtaining a quote."""
         return (
@@ -85,4 +85,3 @@ class OilfastConnector(BaseConnector):
             f"- Response time: Usually within 24 hours\n"
             f"- Opening hours: Mon-Fri, check website for current hours"
         )
-    

@@ -11,13 +11,13 @@ from oilwatch.models import QuoteResult
 class RegencyOilsConnector(BaseConnector):
     """
     Regency Oils connector.
-    
+
     This supplier advertises "free, instant no obligation quote".
     Also offers automatic top-up service and budget plans.
-    
+
     Quote mechanism: Click-through quote system or phone contact
     """
-    
+
     def __init__(self) -> None:
         # Manual contact only: there is no price page to fetch, so no HTTP client
         # is built. An unused one here would just leak a connection pool, since
@@ -26,10 +26,10 @@ class RegencyOilsConnector(BaseConnector):
         self.phone = "0800 838500"
         self.services = [
             "Monthly budget plan",
-            "Automatic top-up service", 
+            "Automatic top-up service",
             "Community buying group service",
         ]
-    
+
     def quote(
         self,
         supplier: dict[str, Any],
@@ -38,12 +38,12 @@ class RegencyOilsConnector(BaseConnector):
     ) -> QuoteResult:
         """
         Get a quote from Regency Oils.
-        
+
         Strategy: Provide structured contact information.
         The instant quote system requires interactive completion.
         """
         postcode = context.get("postcode", "")
-        
+
         return QuoteResult(
             supplier_id=int(supplier["id"]),
             supplier_name=supplier["name"],
@@ -61,7 +61,7 @@ class RegencyOilsConnector(BaseConnector):
                 "services": self.services,
             },
         )
-    
+
     def _build_quote_instructions(self, quantity_liters: int, postcode: str) -> str:
         """Build detailed instructions for obtaining a quote."""
         return (
@@ -84,4 +84,3 @@ class RegencyOilsConnector(BaseConnector):
             f"- Also offers: Fuel additives, fuel tanks, fuel cards, lubricants\n"
             f"- Quote system: 'Instant no obligation quote'"
         )
-    

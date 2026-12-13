@@ -127,7 +127,10 @@ class ValueOilsBrowserConnector(BrowserConnector):
     async def _read_standard_total(self, page: PageLike) -> float | None:
         """The Standard Delivery total once the results have rendered."""
         await self._wait_for(
-            page, lambda: self._standard_total(page), timeout_ms=25000, what="the ValueOils Quick Quote"
+            page,
+            lambda: self._standard_total(page),
+            timeout_ms=25000,
+            what="the ValueOils Quick Quote",
         )
         return await self._standard_total(page)
 

@@ -44,7 +44,14 @@ class FakeSelect:
 
 
 class FakeField:
-    def __init__(self, *, tag_name: str = "input", type_: str = "text", options=None, send_keys_raises: bool = False) -> None:
+    def __init__(
+        self,
+        *,
+        tag_name: str = "input",
+        type_: str = "text",
+        options=None,
+        send_keys_raises: bool = False,
+    ) -> None:
         self.tag_name = tag_name
         self._type = type_
         self.options = options or []
@@ -128,7 +135,9 @@ class SelectOptionTests(unittest.TestCase):
         self.assertEqual(last.selected, ["1000 litres"])
 
     def test_it_falls_back_to_the_first_real_option(self) -> None:
-        element = FakeField(tag_name="select", options=[FakeOption("Please select"), FakeOption("500 litres")])
+        element = FakeField(
+            tag_name="select", options=[FakeOption("Please select"), FakeOption("500 litres")]
+        )
         with patch("oilwatch.form_submit.Select", FakeSelect):
             _select_option(element, "no such option")
         last = FakeSelect.last
@@ -136,7 +145,9 @@ class SelectOptionTests(unittest.TestCase):
         self.assertEqual(last.selected, ["500 litres"])
 
     def test_nothing_is_selected_when_every_option_is_a_placeholder(self) -> None:
-        element = FakeField(tag_name="select", options=[FakeOption("Please select"), FakeOption("-- none --")])
+        element = FakeField(
+            tag_name="select", options=[FakeOption("Please select"), FakeOption("-- none --")]
+        )
         with patch("oilwatch.form_submit.Select", FakeSelect):
             _select_option(element, "no such option")
         last = FakeSelect.last
@@ -227,7 +238,11 @@ class SubmitRequestTests(unittest.TestCase):
     def test_submit_all_returns_one_result_per_supplier(self) -> None:
         driver = FakeDriver(fields=_fields())
         with (
-            patch.dict(form_submit.SUPPLIER_FORMS, {"test_supplier": FORM, "other_supplier": FORM}, clear=True),
+            patch.dict(
+                form_submit.SUPPLIER_FORMS,
+                {"test_supplier": FORM, "other_supplier": FORM},
+                clear=True,
+            ),
             patch("oilwatch.form_submit.time.sleep"),
         ):
             results = submit_all(

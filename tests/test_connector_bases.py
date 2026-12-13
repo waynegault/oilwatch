@@ -72,6 +72,7 @@ class SyncBrowserConnectorTests(unittest.TestCase):
         raised, and the status files it among the suppliers that answered with no
         price — the opposite reading for anyone branching on it.
         """
+
         class Boom(StubSyncConnector):
             def collect_price(self, *args: Any, **kwargs: Any):
                 raise RuntimeError("boom")
@@ -126,7 +127,9 @@ class StubBrowserConnector(BrowserConnector):
     async def login(self, page: Any, email: str, password: str) -> bool:
         return True
 
-    async def get_quote_with_browser(self, supplier: dict, quantity_liters: int, context: dict, page: Any):
+    async def get_quote_with_browser(
+        self, supplier: dict, quantity_liters: int, context: dict, page: Any
+    ):
         return QuoteResult(
             supplier_id=1,
             supplier_name="Test Supplier",

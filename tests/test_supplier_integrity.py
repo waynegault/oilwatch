@@ -77,7 +77,9 @@ class DuplicateSupplierGroupsTests(unittest.TestCase):
         groups = duplicate_supplier_groups(
             [
                 _supplier(7, "Carnegie Fuels", "https://a.example.com", email="info@c.example.com"),
-                _supplier(8, "Carnegie Fuel Services", "https://b.example.com", email="INFO@c.example.com"),
+                _supplier(
+                    8, "Carnegie Fuel Services", "https://b.example.com", email="INFO@c.example.com"
+                ),
             ]
         )
         self.assertEqual([group["reason"] for group in groups], ["email"])
@@ -87,7 +89,9 @@ class DuplicateSupplierGroupsTests(unittest.TestCase):
         groups = duplicate_supplier_groups(
             [
                 _supplier(1, "Crown Oil", "https://crown.example.com", email="a@crown.example.com"),
-                _supplier(2, "Scottish Fuels", "https://scottish.example.com", email="b@s.example.com"),
+                _supplier(
+                    2, "Scottish Fuels", "https://scottish.example.com", email="b@s.example.com"
+                ),
             ]
         )
         self.assertEqual(groups, [])
@@ -149,9 +153,7 @@ class DatabaseDuplicateSupplierTests(unittest.TestCase):
         self.db.upsert_supplier(self._record("Turriff Fuels", "https://turriff-fuels.co.uk"))
 
         with self.assertRaises(SupplierIdentityConflict) as caught:
-            self.db.upsert_supplier(
-                self._record("Turriff Fuels", "https://www.turrifffuels.com/")
-            )
+            self.db.upsert_supplier(self._record("Turriff Fuels", "https://www.turrifffuels.com/"))
 
         # No second row, and the message names both the website it refused and
         # the row that already holds the name, so the operator can reconcile.

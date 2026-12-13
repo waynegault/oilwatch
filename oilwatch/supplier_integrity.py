@@ -88,8 +88,7 @@ def conflicting_name_matches(
 def describe_identity_conflict(conflicts: Iterable[dict[str, Any]]) -> str:
     """Name each conflicting row by id and website, oldest id first."""
     return "; ".join(
-        f"id {row.get('id')} ({row.get('website')})"
-        for row in sorted(conflicts, key=_by_id)
+        f"id {row.get('id')} ({row.get('website')})" for row in sorted(conflicts, key=_by_id)
     )
 
 
@@ -131,9 +130,7 @@ def duplicate_supplier_groups(suppliers: Iterable[dict[str, Any]]) -> list[dict[
                         # Sorted by id so the report is stable however the caller
                         # ordered its rows; a check whose output moves is hard to
                         # diff between runs.
-                        "suppliers": [
-                            _summary(row) for row in sorted(rows, key=_by_id)
-                        ],
+                        "suppliers": [_summary(row) for row in sorted(rows, key=_by_id)],
                     }
                 )
     return groups
