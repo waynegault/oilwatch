@@ -207,7 +207,18 @@ class GraphEmailMonitor:
                 payload = json.loads(plain.decode("utf-8"))
             if isinstance(payload, dict):
                 return payload.get("refresh_token")
-        except Exception:  # noqa: BLE001 - a corrupt or foreign cache is a sign-in prompt
+        except (OSError, ValueError, KeyError) as exc:
+            # A cache from another Windows account or machine cannot be
+            # decrypted here, and a truncated one cannot be parsed. Both read as
+            # "no token", so the sweep's own "Not authenticated" is what a
+            # person sees; this says why, rather than leaving a sign-in prompt
+            # that appeared for no reason.
+            log.debug(
+                "the cached mailbox token in %s could not be read: %s",
+                path,
+                exc,
+                exc_info=True,
+            )
             return None
         return None
 

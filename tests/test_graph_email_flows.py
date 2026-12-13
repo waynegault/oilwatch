@@ -203,7 +203,15 @@ class RefreshTokenCacheTests(unittest.TestCase):
             # to exist and errored on a clean runner.
             path.return_value = Path(directory) / "corrupt_test.json"
             path.return_value.write_text("not json", encoding="utf-8")
-            self.assertIsNone(_monitor()._load_refresh_token())
+            # A cache that cannot be read is a sign-in prompt, so it reads as
+            # None — but silently it is an unexplained one. The cause is named
+            # in the log, at the level a diagnosis reads rather than the level a
+            # routine sweep prints.
+            with self.assertLogs("oilwatch.graph_email", level="DEBUG") as captured:
+                self.assertIsNone(_monitor()._load_refresh_token())
+            text = "\n".join(captured.output)
+            self.assertIn("corrupt_test.json", text)
+            self.assertIn("could not be read", text)
             path.return_value.unlink(missing_ok=True)
 
     def test_the_token_is_encrypted_at_rest_when_dpapi_is_available(self) -> None:
